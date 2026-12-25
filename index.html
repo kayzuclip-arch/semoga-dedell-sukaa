@@ -1,0 +1,3642 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Adel's Little Universe</title>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+
+      --font-display: Georgia, "Times New Roman", "Palatino Linotype", serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+
+      --glass-bg: rgba(14, 20, 36, 0.56);
+      --glass-bg-light: rgba(255, 250, 245, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text-light: #f6f8ff;
+      --text-muted: rgba(246, 248, 255, 0.76);
+      --text-dark: #1d2236;
+      --accent: #ffd37d;
+      --accent-soft: rgba(255, 211, 125, 0.24);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --shadow-soft: 0 12px 32px rgba(5, 9, 20, 0.34);
+      --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d1a;
+      color: var(--text-light);
+      font-family: var(--font-ui);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d1a;
+    }
+
+    #worldCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: calc(var(--safe-top) + 10px);
+      left: calc(var(--safe-left) + 10px);
+      right: calc(var(--safe-right) + 10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.45s var(--ease-smooth), transform 0.45s var(--ease-smooth);
+    }
+
+    .hud-top.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .world-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-soft);
+      max-width: min(56vw, 310px);
+    }
+
+    .world-badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .world-badge-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .world-badge-title {
+      font-size: clamp(0.78rem, 2.1vw, 0.92rem);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .world-badge-sub {
+      font-size: clamp(0.64rem, 1.6vw, 0.74rem);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-icon {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-light);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-ui);
+      font-size: clamp(0.72rem, 1.8vw, 0.82rem);
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.18s var(--ease-smooth), background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-icon:hover:not(:disabled) {
+      background: rgba(28, 38, 64, 0.78);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .btn-icon:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .btn-icon:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-icon svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 10px);
+      left: calc(var(--safe-left) + 10px);
+      right: calc(var(--safe-right) + 10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.45s var(--ease-smooth), transform 0.45s var(--ease-smooth);
+    }
+
+    .hud-bottom.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .dock-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-soft);
+      pointer-events: auto;
+      margin: 0 auto;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .dock-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .btn-pill {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-light);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-family: var(--font-ui);
+      font-size: clamp(0.74rem, 1.9vw, 0.85rem);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.18s var(--ease-smooth), background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-pill.primary {
+      background: linear-gradient(135deg, #ffd88a, #f3a963);
+      color: #1a1726;
+      border-color: rgba(255, 244, 214, 0.65);
+    }
+
+    .btn-pill:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.17);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-pill.primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #ffe3a8, #f7b878);
+    }
+
+    .btn-pill:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .btn-pill:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-pill svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Character Nameplate & Dialog */
+    #charBubble {
+      position: fixed;
+      z-index: 25;
+      pointer-events: none;
+      max-width: min(82vw, 270px);
+      opacity: 0;
+      transform: translate(-50%, -88%) scale(0.94);
+      transition: opacity 0.24s var(--ease-smooth), transform 0.26s var(--ease-smooth);
+      display: none;
+    }
+
+    #charBubble.active {
+      display: block;
+      opacity: 1;
+      transform: translate(-50%, -100%) scale(1);
+      pointer-events: auto;
+    }
+
+    .nameplate-card {
+      background: rgba(15, 22, 41, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 226, 162, 0.42);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      box-shadow: 0 14px 34px rgba(4, 7, 16, 0.45);
+      color: var(--text-light);
+    }
+
+    .nameplate-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .nameplate-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+    }
+
+    .nameplate-role {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: lowercase;
+    }
+
+    .nameplate-close {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-light);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 0.78rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nameplate-dialog {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.4;
+      color: #f4f7ff;
+      text-transform: lowercase;
+    }
+
+    /* Opening Cinematic Overlay */
+    #openingOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 18px) calc(var(--safe-right) + 18px) calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + 18px);
+      background: radial-gradient(circle at 50% 42%, rgba(25, 38, 74, 0.52), rgba(6, 9, 19, 0.92) 78%);
+      transition: opacity 0.75s var(--ease-smooth), visibility 0.75s ease;
+    }
+
+    #openingOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .opening-stage {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .book-svg-wrap {
+      width: min(76vw, 310px);
+      height: auto;
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.55));
+      animation: bookFloat 4.2s ease-in-out infinite;
+    }
+
+    @keyframes bookFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .opening-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 6.2vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #fff5dc;
+      text-shadow: 0 4px 24px rgba(255, 210, 125, 0.35);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: titleReveal 1.2s var(--ease-smooth) 0.35s forwards;
+    }
+
+    .opening-subtitle {
+      margin: 0;
+      max-width: 420px;
+      font-size: clamp(0.84rem, 2.3vw, 0.98rem);
+      line-height: 1.5;
+      color: rgba(242, 246, 255, 0.82);
+      opacity: 0;
+      transform: translateY(8px);
+      animation: titleReveal 1.2s var(--ease-smooth) 0.65s forwards;
+    }
+
+    @keyframes titleReveal {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .opening-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* Transition Overlay */
+    #transitionOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #transitionOverlay.active {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    #transitionCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .transition-hud {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      padding: 16px 22px;
+      border-radius: var(--radius-lg);
+      background: rgba(10, 15, 30, 0.52);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .transition-label {
+      font-family: var(--font-display);
+      font-size: clamp(1.1rem, 3.6vw, 1.55rem);
+      color: #fff6df;
+      letter-spacing: 0.02em;
+    }
+
+    .transition-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Modal Panels (World Menu, Games, Collection, Progress, Audio/Quality) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 14px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px);
+      background: rgba(5, 8, 18, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: min(84dvh, 720px);
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-lg);
+      background: rgba(15, 21, 38, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      animation: panelPop 0.28s var(--ease-smooth);
+    }
+
+    @keyframes panelPop {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.08rem, 3vw, 1.35rem);
+      color: #fff4d8;
+    }
+
+    .modal-body {
+      padding: 16px 18px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .world-card, .game-card, .collect-card {
+      border-radius: var(--radius-md);
+      padding: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.18s var(--ease-smooth), border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .world-card.current {
+      border-color: var(--accent);
+      background: rgba(255, 211, 125, 0.12);
+    }
+
+    .card-swatch {
+      height: 8px;
+      border-radius: 999px;
+      width: 100%;
+    }
+
+    .card-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: #ffffff;
+    }
+
+    .card-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--accent);
+      align-self: flex-start;
+    }
+
+    /* Mini-game Stage */
+    .game-stage-box {
+      border-radius: var(--radius-md);
+      background: rgba(9, 14, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .game-hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+
+    .game-arena {
+      position: relative;
+      width: 100%;
+      min-height: 250px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: rgba(20, 30, 56, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(56px, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .mem-card {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-smooth), background 0.2s ease;
+    }
+
+    .mem-card.revealed, .mem-card.matched {
+      background: rgba(255, 211, 125, 0.24);
+      border-color: var(--accent);
+      color: #fff5db;
+    }
+
+    .puzzle-grid {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      max-width: 288px;
+      aspect-ratio: 1 / 1;
+    }
+
+    .puzzle-tile {
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .puzzle-tile.empty {
+      background: rgba(0, 0, 0, 0.25);
+      border-style: dashed;
+      color: transparent;
+      cursor: default;
+    }
+
+    .builder-palette {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .builder-canvas {
+      position: relative;
+      width: 100%;
+      height: 205px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .placed-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(15, 22, 42, 0.78);
+      border: 1px solid var(--accent);
+      color: #fff3d6;
+      pointer-events: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Settings Controls */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-wrap: wrap;
+    }
+
+    .setting-row label {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .setting-row input[type="range"] {
+      width: min(190px, 48vw);
+      accent-color: var(--accent);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 3px;
+      border-radius: 999px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #181724;
+    }
+
+    /* Ending Cinematic Overlay */
+    #endingOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 42;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 18px) calc(var(--safe-right) + 18px) calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + 18px);
+      background: radial-gradient(circle at 50% 45%, rgba(30, 42, 82, 0.78), rgba(7, 10, 22, 0.95) 82%);
+    }
+
+    #endingOverlay.active {
+      display: flex;
+    }
+
+    .ending-card {
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      padding: 26px 22px;
+      border-radius: var(--radius-lg);
+      background: rgba(14, 20, 38, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 224, 158, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ending-parade-name {
+      font-size: 0.84rem;
+      color: var(--accent);
+      min-height: 20px;
+      text-transform: lowercase;
+    }
+
+    .ending-message {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 3.8vw, 1.65rem);
+      color: #fff6e0;
+      line-height: 1.38;
+      text-transform: lowercase;
+    }
+
+    .ending-sign {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: lowercase;
+    }
+
+    /* Toast / Notice */
+    #toastBanner {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 66px);
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 45;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(16, 23, 44, 0.88);
+      border: 1px solid rgba(255, 221, 150, 0.4);
+      color: #fff5dc;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: min(88vw, 420px);
+      text-align: center;
+    }
+
+    #toastBanner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .book-svg-wrap, .opening-title, .opening-subtitle, .modal-panel, .btn-icon, .btn-pill, #charBubble {
+        animation: none !important;
+        transition-duration: 0.05s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <audio id="bgMusic" src="./music.mp3" preload="metadata" loop></audio>
+
+    <canvas id="worldCanvas" aria-label="Kanvas lingkungan dunia fantasi"></canvas>
+    <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hudTop" class="hud-top">
+      <div class="hud-group">
+        <div class="world-badge">
+          <span class="world-badge-dot" id="worldDot"></span>
+          <div class="world-badge-text">
+            <span class="world-badge-title" id="hudWorldTitle">Hutan Ajaib</span>
+            <span class="world-badge-sub" id="hudWorldSub">Enchanted Forest · 1/8</span>
+          </div>
+        </div>
+        <button type="button" class="btn-icon" id="btnPrevWorld" title="Dunia sebelumnya">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Kembali</span>
+        </button>
+        <button type="button" class="btn-icon" id="btnNextWorld" title="Dunia berikutnya">
+          <span>Lanjut</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <div class="hud-group">
+        <button type="button" class="btn-icon" id="btnAudioToggle" title="Putar / Jeda musik">
+          <svg id="iconAudioPlay" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="iconAudioPause" style="display:none" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btnMuteToggle" title="Bisukan / Suarakan">
+          <svg id="iconUnmuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="iconMuted" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btnOpenSettings" title="Pengaturan audio & kualitas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Dock -->
+    <nav id="hudBottom" class="hud-bottom" aria-label="Menu navigasi dunia">
+      <div class="dock-bar">
+        <button type="button" class="btn-pill" id="btnMenuWorlds">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>Dunia</span>
+        </button>
+        <button type="button" class="btn-pill primary" id="btnMenuGames">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Permainan</span>
+        </button>
+        <button type="button" class="btn-pill" id="btnMenuCollection">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Koleksi</span>
+        </button>
+        <button type="button" class="btn-pill" id="btnMenuProgress">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Progres</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Adaptive Character Nameplate & Dialogue -->
+    <div id="charBubble" role="dialog" aria-live="polite">
+      <div class="nameplate-card">
+        <div class="nameplate-header">
+          <div>
+            <span class="nameplate-name" id="bubbleCharName">luma</span>
+            <span class="nameplate-role" id="bubbleCharRole">· penjaga cahaya hutan</span>
+          </div>
+          <button type="button" class="nameplate-close" id="btnCloseBubble" aria-label="Tutup dialog">×</button>
+        </div>
+        <p class="nameplate-dialog" id="bubbleCharDialog">halooo, aku luma</p>
+      </div>
+    </div>
+
+    <!-- Opening Cinematic -->
+    <section id="openingOverlay" aria-label="Pembuka sinematik">
+      <div class="opening-stage">
+        <svg class="book-svg-wrap" viewBox="0 0 320 210" role="img" aria-label="Buku ajaib terbuka">
+          <defs>
+            <linearGradient id="bookCoverGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#29386b" />
+              <stop offset="100%" stop-color="#172042" />
+            </linearGradient>
+            <linearGradient id="pageLeftGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#e8dec8" />
+              <stop offset="85%" stop-color="#fbf5e6" />
+              <stop offset="100%" stop-color="#dfd2b6" />
+            </linearGradient>
+            <linearGradient id="pageRightGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#dfd2b6" />
+              <stop offset="15%" stop-color="#fbf5e6" />
+              <stop offset="100%" stop-color="#ebe1ca" />
+            </linearGradient>
+            <radialGradient id="bookGlow" cx="50%" cy="50%" r="55%">
+              <stop offset="0%" stop-color="#ffe096" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#ffe096" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="160" cy="118" rx="145" ry="78" fill="url(#bookGlow)" />
+          <path d="M18 46 Q160 32 302 46 L294 176 Q160 162 26 176 Z" fill="url(#bookCoverGrad)" stroke="#ffd682" stroke-width="2" />
+          <path d="M28 52 Q96 42 158 56 L158 164 Q96 150 34 164 Z" fill="url(#pageLeftGrad)" />
+          <path d="M162 56 Q224 42 292 52 L286 164 Q224 150 162 164 Z" fill="url(#pageRightGrad)" />
+          <line x1="160" y1="50" x2="160" y2="168" stroke="#9b8764" stroke-width="2.5" />
+          <path d="M92 118 C82 96, 108 78, 124 96 C132 106, 118 124, 92 118 Z" fill="#4aa372" opacity="0.7" />
+          <circle cx="222" cy="100" r="14" fill="#ffd985" opacity="0.78" />
+          <path d="M196 132 Q222 114 252 130" fill="none" stroke="#6c8ce0" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+
+        <h1 class="opening-title">adel's little universe</h1>
+        <p class="opening-subtitle">Delapan dunia fantasi kecil penuh cahaya, cerita lembut, karakter ramah, dan permainan hangat buatan kazu.</p>
+
+        <div class="opening-actions">
+          <button type="button" class="btn-pill primary" id="btnStartJourney">
+            <span>Mulai</span>
+          </button>
+          <button type="button" class="btn-pill" id="btnSkipOpening">
+            <span>Lewati Opening</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transition Overlay -->
+    <section id="transitionOverlay" aria-label="Transisi dunia">
+      <canvas id="transitionCanvas"></canvas>
+      <div class="transition-hud">
+        <div class="transition-label" id="transitionTitle">Menuju Kerajaan Bawah Laut</div>
+        <div class="transition-sub" id="transitionDesc">Menyelam melewati danau ajaib...</div>
+        <button type="button" class="btn-pill" id="btnSkipTransition">Lewati Transisi</button>
+      </div>
+    </section>
+
+    <!-- Modal Dialog -->
+    <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modalTitle">Judul Panel</h2>
+          <button type="button" class="btn-icon" id="btnCloseModal" aria-label="Tutup">✕</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+      </div>
+    </div>
+
+    <!-- Ending Cinematic -->
+    <section id="endingOverlay" aria-label="Penutup perjalanan">
+      <div class="ending-card">
+        <div class="ending-parade-name" id="endingParadeLabel">luma · penjaga cahaya hutan</div>
+        <h2 class="ending-message">makasii yaa udah menjelajahi dunia kecil inii</h2>
+        <p class="ending-sign">selesai dari kazu</p>
+        <div class="opening-actions">
+          <button type="button" class="btn-pill primary" id="btnExploreAgain">Jelajahi Lagi</button>
+          <button type="button" class="btn-pill" id="btnEndingCollection">Lihat Koleksi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast -->
+    <div id="toastBanner" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // =========================================================================
+    // DATA DUNIA, 80 KARAKTER ORIGINAL, & 32 PERMAINAN
+    // =========================================================================
+    const WORLDS_DATA = [
+      {
+        id: "enchanted-forest",
+        index: 0,
+        name: "Hutan Ajaib",
+        enName: "Enchanted Forest",
+        palette: ["#1f5c3d", "#3f8c58", "#f7c96b", "#6e472b", "#f6ebd4"],
+        fog: "rgba(214, 240, 210, 0.14)",
+        vignette: "rgba(10, 26, 16, 0.42)",
+        lightAngle: -0.55,
+        ambientTint: "rgba(255, 224, 150, 0.08)",
+        transitionToNext: "Kamera mendekati danau ajaib, masuk ke permukaan air, lalu memperlihatkan kerajaan bawah laut.",
+        characters: [
+          { name: "Luma", role: "penjaga cahaya hutan", hair: "#f6c65b", outfit: "#2b6e4e", ear: "elf", prop: "lantern", tail: "none", wing: false, style: "walker", lines: ["halooo, aku luma", "lihat deh, kunang-kunangnya lagi terbang"] },
+          { name: "Ruru", role: "kelinci penjelajah", hair: "#e8dfd1", outfit: "#b36a46", ear: "bunny", prop: "scarf", tail: "puff", wing: false, style: "hopper", lines: ["haii, jalannya enak ya di sini", "aku baru nemu jejak daun lucu"] },
+          { name: "Nara", role: "perawat bunga", hair: "#d9788b", outfit: "#4d8b5c", ear: "round", prop: "flower", tail: "none", wing: false, style: "walker", lines: ["bunga-bunga di sini cantik yaa", "aku siram pelan biar mekar rapi"] },
+          { name: "Miko", role: "penjaga jamur", hair: "#c95b48", outfit: "#f2e7cf", ear: "round", prop: "cap", tail: "none", wing: false, style: "walker", lines: ["jamur bercahayanya hangat pas senja", "hati-hati ya, langkahnya pelan aja"] },
+          { name: "Piko", role: "burung kecil", hair: "#5ba4cf", outfit: "#f7d070", ear: "none", prop: "crest", tail: "plume", wing: true, style: "flier", lines: ["cuit cuit, anginnya seger banget", "dari atas ranting kelihatan sungainya"] },
+          { name: "Rena", role: "penjelajah sungai", hair: "#3d859c", outfit: "#2c5e4f", ear: "round", prop: "bag", tail: "none", wing: false, style: "walker", lines: ["air sungainya jernih banget", "riak airnya bikin tenang ya"] },
+          { name: "Timo", role: "tupai pengumpul biji", hair: "#9c5b34", outfit: "#6b8e4e", ear: "pointed", prop: "acorn", tail: "bushy", wing: false, style: "hopper", lines: ["biji pohonnya wangi kayu manis", "aku simpen rapi di balik semak"] },
+          { name: "Auri", role: "peri cahaya", hair: "#ffe28a", outfit: "#6ab38c", ear: "elf", prop: "wand", tail: "none", wing: true, style: "flier", lines: ["debu cahayanya ikut menari pelan", "senang ketemu kamuu di hutan"] },
+          { name: "Bimo", role: "penjaga jembatan", hair: "#5c4033", outfit: "#855838", ear: "round", prop: "staff", tail: "none", wing: false, style: "walker", lines: ["jembatan kayunya kokoh dan ramah", "selamat lewat jembatan hutan yaa"] },
+          { name: "Sena", role: "pengamat kunang-kunang", hair: "#4a6b5d", outfit: "#e5c168", ear: "round", prop: "glass", tail: "none", wing: false, style: "walker", lines: ["kunang-kunangnya nyala gantian ya", "malam di hutan selalu bikin takjub"] }
+        ],
+        games: [
+          { id: "ef-1", name: "Memory Forest", type: "memory", goal: "Cocokkan seluruh pasangan simbol hutan.", hint: "Ketuk dua kartu untuk menemukan pasangan yang sama." },
+          { id: "ef-2", name: "Firefly Rescue", type: "catch", goal: "Tangkap 8 kunang-kunang cahaya sebelum waktu habis.", hint: "Ketuk kunang-kunang bercahaya yang melayang." },
+          { id: "ef-3", name: "Hidden Acorns", type: "hidden", goal: "Temukan 6 biji ek tersembunyi di area hutan.", hint: "Cari dan ketuk semua biji ek di sela semak." },
+          { id: "ef-4", name: "Forest Puzzle", type: "puzzle", goal: "Susun angka ubin 1 sampai 8 hingga berurutan.", hint: "Geser ubin ke kotak kosong di sebelahnya." }
+        ]
+      },
+      {
+        id: "ocean-kingdom",
+        index: 1,
+        name: "Kerajaan Bawah Laut",
+        enName: "Ocean Kingdom",
+        palette: ["#0c2d57", "#147fa8", "#24b8b8", "#8ce8e6", "#f28c7d"],
+        fog: "rgba(136, 232, 236, 0.14)",
+        vignette: "rgba(4, 15, 34, 0.45)",
+        lightAngle: -0.42,
+        ambientTint: "rgba(120, 235, 240, 0.09)",
+        transitionToNext: "Kamera naik menuju permukaan, gelembung berubah menjadi partikel pastel, lalu kota permen muncul.",
+        characters: [
+          { name: "Marina", role: "penjaga kerajaan laut", hair: "#4fd1d9", outfit: "#1b5e8a", ear: "fin", prop: "tiara", tail: "fin", wing: false, style: "swimmer", lines: ["halooo, selamat datang di dasar laut", "arus airnya lembut banget hari ini"] },
+          { name: "Nimo", role: "ikan penjelajah", hair: "#f58c42", outfit: "#fff7eb", ear: "none", prop: "stripe", tail: "fin", wing: false, style: "swimmer", lines: ["aku lagi muter lewat lengkungan karang", "lihat deh caustics di dasar pasir"] },
+          { name: "Cora", role: "perawat terumbu karang", hair: "#f08080", outfit: "#20949c", ear: "fin", prop: "coral", tail: "none", wing: false, style: "swimmer", lines: ["karang-karangnya warna-warni ya", "aku rawat biar rumahnya tetap ramai"] },
+          { name: "Pera", role: "penjaga mutiara", hair: "#e6f2f5", outfit: "#3a7ca5", ear: "round", prop: "pearl", tail: "none", wing: false, style: "swimmer", lines: ["mutiaranya berkilau kena sinar atas", "dijaga baik-baik di dalam kerang"] },
+          { name: "Bubbles", role: "pembuat gelembung", hair: "#8ce8f5", outfit: "#2b88a8", ear: "round", prop: "wand", tail: "puff", wing: false, style: "swimmer", lines: ["blup blup, gelembungku ringan banget", "kamuu mau lihat gelembungnya naik?"] },
+          { name: "Tera", role: "kura-kura laut", hair: "#4b8c78", outfit: "#6b9e78", ear: "round", prop: "shell", tail: "puff", wing: false, style: "swimmer", lines: ["berenang pelan tuh paling asik", "tempurungku adem kena air biru"] },
+          { name: "Olli", role: "gurita kecil", hair: "#d97296", outfit: "#5b8fb9", ear: "round", prop: "hat", tail: "tentacle", wing: false, style: "swimmer", lines: ["tangan kecilku ada delapan loh", "aku suka melambai pelan di air"] },
+          { name: "Sora", role: "penari laut", hair: "#7be0d6", outfit: "#e88d72", ear: "fin", prop: "ribbon", tail: "fin", wing: false, style: "swimmer", lines: ["menari ikut gelombang laut itu seru", "gerakannya halus kayak rumput laut"] },
+          { name: "Kiko", role: "ikan pemberani", hair: "#f2b84b", outfit: "#1f6f8b", ear: "none", prop: "fin", tail: "fin", wing: false, style: "swimmer", lines: ["aku berani berenang sampai gua karang", "tapi tetap sopan sama semua penghuni"] },
+          { name: "Lani", role: "penjaga cahaya laut", hair: "#a8f5e8", outfit: "#154c79", ear: "fin", prop: "orb", tail: "fin", wing: false, style: "swimmer", lines: ["cahaya lautnya bikin jalan makin jelas", "makasii yaa udah mampir ke sini"] }
+        ],
+        games: [
+          { id: "ok-1", name: "Bubble Pop", type: "catch", goal: "Pecahkan 8 gelembung bercahaya sebelum waktu habis.", hint: "Ketuk gelembung biru muda yang mengapung." },
+          { id: "ok-2", name: "Fish Puzzle", type: "puzzle", goal: "Susun ubin angka 1 sampai 8 dengan rapi.", hint: "Klik ubin di sebelah ruang kosong untuk menggeser." },
+          { id: "ok-3", name: "Pearl Hunt", type: "hidden", goal: "Temukan 6 mutiara kilau di sela karang.", hint: "Perhatikan kilau mutiara lalu ketuk semuanya." },
+          { id: "ok-4", name: "Coral Memory", type: "memory", goal: "Cocokkan pasangan kartu penghuni laut.", hint: "Temukan pasangan yang cocok dengan langkah hemat." }
+        ]
+      },
+      {
+        id: "candy-town",
+        index: 2,
+        name: "Kota Permen",
+        enName: "Candy Town",
+        palette: ["#f7a8c4", "#ffc49b", "#c9b3e8", "#fff3e2", "#a8d5f2"],
+        fog: "rgba(255, 236, 244, 0.14)",
+        vignette: "rgba(48, 22, 42, 0.34)",
+        lightAngle: -0.5,
+        ambientTint: "rgba(255, 225, 236, 0.08)",
+        transitionToNext: "Kamera naik melewati bangunan dan awan, langit berubah menjadi malam, lalu bintang dan planet muncul.",
+        characters: [
+          { name: "Meli", role: "pembuat kue", hair: "#f29cb3", outfit: "#fff6eb", ear: "round", prop: "whisk", tail: "none", wing: false, style: "walker", lines: ["halooo, kue stroberinya baru matang", "wangi vanilanya sampai ke ujung jalan"] },
+          { name: "Coco", role: "penjaga toko cokelat", hair: "#6e4332", outfit: "#f7c59f", ear: "round", prop: "apron", tail: "none", wing: false, style: "walker", lines: ["cokelat hangatnya lembut banget loh", "toko cokelatku selalu buka buat kamuu"] },
+          { name: "Berry", role: "perawat kebun stroberi", hair: "#e05a70", outfit: "#9ad1a5", ear: "round", prop: "basket", tail: "none", wing: false, style: "hopper", lines: ["stroberi di kebun manis dan segar", "aku petik yang matang aja ya"] },
+          { name: "Pudding", role: "koki kecil", hair: "#f7d47c", outfit: "#8a5a3c", ear: "round", prop: "hat", tail: "none", wing: false, style: "walker", lines: ["puding karamelku goyang pelan pas disentuh", "cobain deh, lembut banget"] },
+          { name: "Loli", role: "pembuat permen", hair: "#b892e8", outfit: "#ffd1e3", ear: "pointed", prop: "swirl", tail: "none", wing: false, style: "hopper", lines: ["permen ulir warna pastel ini bikin ceria", "manisnya pas, nggak bikin eneg"] },
+          { name: "Minty", role: "penjaga taman", hair: "#7cc9a8", outfit: "#fff4e6", ear: "round", prop: "leaf", tail: "none", wing: false, style: "walker", lines: ["angin di taman permen berasa segar mint", "duduk sebentar di dekat air mancur yuk"] },
+          { name: "Caro", role: "dekorator kue", hair: "#f5b082", outfit: "#d4b8f0", ear: "round", prop: "piping", tail: "none", wing: false, style: "walker", lines: ["aku suka bikin hiasan krim bunga kecil", "tiap kue punya cerita manis sendiri"] },
+          { name: "Toffee", role: "pengantar makanan", hair: "#c47d4e", outfit: "#a3d2f2", ear: "round", prop: "tray", tail: "none", wing: false, style: "hopper", lines: ["pesanan camilan siap diantar pelan", "hati-hati ya, jalannya rata kok"] },
+          { name: "Milky", role: "penjaga toko susu", hair: "#f7f4eb", outfit: "#9ec9ed", ear: "bunny", prop: "cup", tail: "puff", wing: false, style: "walker", lines: ["susu krim dinginnya enak diminum siang", "aku jagain tokonya biar tetap rapi"] },
+          { name: "Peachy", role: "seniman kota", hair: "#f7a882", outfit: "#fff0db", ear: "round", prop: "brush", tail: "none", wing: false, style: "walker", lines: ["papan nama toko di sini lucu-lucu ya", "aku warnain dindingnya biar makin ceria"] }
+        ],
+        games: [
+          { id: "ct-1", name: "Cake Decorator", type: "builder", goal: "Hias kue kota permen dengan minimal 5 dekorasi.", hint: "Pilih hiasan lalu ketuk area kue untuk menempelkan." },
+          { id: "ct-2", name: "Candy Match", type: "memory", goal: "Cocokkan seluruh pasangan permen manis.", hint: "Temukan pasangan warna dan bentuk permen yang sama." },
+          { id: "ct-3", name: "Candy Catch", type: "catch", goal: "Tangkap 8 permen jatuh sebelum waktu habis.", hint: "Ketuk permen manis yang melayang turun." },
+          { id: "ct-4", name: "Ice Cream Builder", type: "builder", goal: "Rangkai es krim impian dengan minimal 5 topping.", hint: "Pilih scoop atau topping lalu ketuk wadah es krim." }
+        ]
+      },
+      {
+        id: "starlight-galaxy",
+        index: 3,
+        name: "Galaksi Bintang",
+        enName: "Starlight Galaxy",
+        palette: ["#0c1330", "#4b2d7a", "#7c3fa8", "#38d6e8", "#ffe28a"],
+        fog: "rgba(128, 86, 196, 0.14)",
+        vignette: "rgba(4, 6, 18, 0.52)",
+        lightAngle: -0.6,
+        ambientTint: "rgba(110, 210, 245, 0.08)",
+        transitionToNext: "Kamera mengikuti cahaya bintang menuju atmosfer, nebula berubah menjadi awan.",
+        characters: [
+          { name: "Stella", role: "penjaga bintang", hair: "#ffe58f", outfit: "#29235c", ear: "elf", prop: "star", tail: "none", wing: false, style: "flier", lines: ["halooo, bintang-bintangnya lagi berkedip", "malam di galaksi tenang dan luas ya"] },
+          { name: "Nova", role: "penjelajah galaksi", hair: "#5ce1e6", outfit: "#492773", ear: "round", prop: "compass", tail: "none", wing: false, style: "flier", lines: ["aku baru lewat jalur cahaya nebula", "pemandangan planetnya bikin kagum"] },
+          { name: "Luna", role: "pengamat bulan", hair: "#d8e2ff", outfit: "#2c386e", ear: "pointed", prop: "telescope", tail: "none", wing: false, style: "walker", lines: ["bulan kecilnya memantulkan cahaya lembut", "aku catat fase cahayanya pelan-pelan"] },
+          { name: "Cosmo", role: "peneliti planet", hair: "#9b72cf", outfit: "#1c2a52", ear: "round", prop: "ring", tail: "none", wing: false, style: "walker", lines: ["cincin planetnya berputar halus banget", "setiap planet punya warna yang unik"] },
+          { name: "Astra", role: "penjaga observatorium", hair: "#7ad7f0", outfit: "#332459", ear: "round", prop: "key", tail: "none", wing: false, style: "walker", lines: ["kubah observatoriumnya mengarah ke aurora", "semua alat tertata rapi di sini"] },
+          { name: "Orion", role: "penjelajah asteroid", hair: "#8899c7", outfit: "#59337a", ear: "round", prop: "rock", tail: "none", wing: false, style: "flier", lines: ["pulau asteroidnya melayang pelan di ruang", "aku lompat antarbongkahan dengan hati-hati"] },
+          { name: "Nixi", role: "makhluk nebula", hair: "#c77dff", outfit: "#24477a", ear: "pointed", prop: "mist", tail: "plume", wing: true, style: "flier", lines: ["tubuhku terbuat dari kabut ungu lembut", "senang ketemu kamuu di ruang angkasa"] },
+          { name: "Vega", role: "penjaga rasi bintang", hair: "#ffd166", outfit: "#233566", ear: "round", prop: "chart", tail: "none", wing: false, style: "walker", lines: ["garis rasi bintangnya menyambung indah", "setiap titik punya arti di langit malam"] },
+          { name: "Soli", role: "pembawa cahaya", hair: "#fff0a6", outfit: "#573280", ear: "elf", prop: "torch", tail: "none", wing: true, style: "flier", lines: ["cahaya emas kecilku menerangi debu kosmik", "jalan di galaksi jadi terasa hangat"] },
+          { name: "Riko", role: "penjelajah kecil", hair: "#68c3e8", outfit: "#2b214d", ear: "round", prop: "helmet", tail: "none", wing: false, style: "hopper", lines: ["langkahku terasa ringan di sini", "aku mau lihat aurora yang menari itu"] }
+        ],
+        games: [
+          { id: "sg-1", name: "Constellation", type: "memory", goal: "Cocokkan pasangan rasi bintang yang sama.", hint: "Buka dua kartu untuk menyatukan pasangan rasi." },
+          { id: "sg-2", name: "Planet Puzzle", type: "puzzle", goal: "Susun ubin planet 1 sampai 8 hingga berurutan.", hint: "Geser ubin ke ruang kosong secara perlahan." },
+          { id: "sg-3", name: "Star Memory", type: "memory", goal: "Cocokkan seluruh pasangan simbol galaksi.", hint: "Ingat posisi simbol lalu pasangkan semuanya." },
+          { id: "sg-4", name: "Moon Catch", type: "catch", goal: "Tangkap 8 cahaya bulan sebelum waktu habis.", hint: "Ketuk cahaya bulan lembut yang melayang." }
+        ]
+      },
+      {
+        id: "cloud-kingdom",
+        index: 4,
+        name: "Negeri Awan",
+        enName: "Cloud Kingdom",
+        palette: ["#6cb4ee", "#fffaf0", "#ffc9a3", "#f7dc88", "#d4c5f9"],
+        fog: "rgba(255, 250, 242, 0.16)",
+        vignette: "rgba(42, 68, 108, 0.3)",
+        lightAngle: -0.45,
+        ambientTint: "rgba(255, 245, 214, 0.09)",
+        transitionToNext: "Kamera melewati awan tebal, partikel berubah menjadi salju, lalu desa muncul.",
+        characters: [
+          { name: "Awan", role: "penjaga langit", hair: "#eef6ff", outfit: "#6fa8dc", ear: "round", prop: "staff", tail: "puff", wing: true, style: "flier", lines: ["halooo, angin di negeri awan lembut sekali", "pulau-pulau awannya melayang tenang"] },
+          { name: "Lumi", role: "pembawa cahaya", hair: "#ffe494", outfit: "#8ab8e6", ear: "elf", prop: "sun", tail: "none", wing: true, style: "flier", lines: ["sinar paginya menembus sela awan tipis", "bikin suasana langit terasa hangat"] },
+          { name: "Sky", role: "penjelajah awan", hair: "#7ec4cf", outfit: "#f5d7b8", ear: "round", prop: "glider", tail: "none", wing: true, style: "flier", lines: ["jembatan antar pulaunya menghubungkan taman", "aku suka meluncur pelan di atas kabut"] },
+          { name: "Raina", role: "penjaga hujan", hair: "#88b2e6", outfit: "#d8c8f5", ear: "round", prop: "drop", tail: "none", wing: false, style: "walker", lines: ["gerimis lembut bikin udara makin bersih", "air terjun awannya turun bagai kabut"] },
+          { name: "Sunny", role: "pembawa sinar", hair: "#ffd269", outfit: "#fff5e0", ear: "round", prop: "ray", tail: "none", wing: true, style: "flier", lines: ["cahaya hangatku menyapa tiap rumah kecil", "hari yang cerah selalu bikin senyum"] },
+          { name: "Cielo", role: "pengamat langit", hair: "#9cb4e0", outfit: "#5b89b8", ear: "round", prop: "spyglass", tail: "none", wing: false, style: "walker", lines: ["pelangi lembutnya melengkung di kejauhan", "burung-burung kecil terbang ikut angin"] },
+          { name: "Flo", role: "penari angin", hair: "#e3d4ff", outfit: "#99c7eb", ear: "elf", prop: "scarf", tail: "none", wing: true, style: "flier", lines: ["selendangku menari mengikuti arah angin", "putaran pelan ini terasa ringan banget"] },
+          { name: "Misty", role: "penjaga kabut", hair: "#dce6f2", outfit: "#7fa4c9", ear: "round", prop: "cloud", tail: "none", wing: false, style: "walker", lines: ["kabut tipisnya menyelimuti tangga awan", "semua terasa damai dan tidak terburu"] },
+          { name: "Arin", role: "penjaga pulau", hair: "#c49a6c", outfit: "#7bb38a", ear: "round", prop: "key", tail: "none", wing: false, style: "walker", lines: ["tanah di tiap pulau punya akar yang kuat", "taman langitnya terawat dengan baik"] },
+          { name: "Rainbow", role: "seniman langit", hair: "#f2a6b3", outfit: "#fff8eb", ear: "pointed", prop: "arc", tail: "none", wing: true, style: "flier", lines: ["aku melukis lengkungan warna di udara", "lihat deh, warnanya menyatu lembut"] }
+        ],
+        games: [
+          { id: "ck-1", name: "Cloud Shapes", type: "hidden", goal: "Temukan 6 bentuk awan spesial di langit.", hint: "Ketuk bentuk awan yang bercahaya lembut." },
+          { id: "ck-2", name: "Sky Path", type: "puzzle", goal: "Susun ubin jalur langit 1 sampai 8 dengan benar.", hint: "Geser ubin ke kotak kosong hingga berurutan." },
+          { id: "ck-3", name: "Rainbow Puzzle", type: "memory", goal: "Cocokkan pasangan kartu warna pelangi.", hint: "Temukan pasangan kartu yang serasi." },
+          { id: "ck-4", name: "Dream Catcher", type: "catch", goal: "Tangkap 8 cahaya langit sebelum waktu habis.", hint: "Ketuk cahaya langit yang melayang pelan." }
+        ]
+      },
+      {
+        id: "snow-village",
+        index: 5,
+        name: "Desa Salju",
+        enName: "Snow Village",
+        palette: ["#9fd3eb", "#f4f9fc", "#c7d6e6", "#f29d52", "#172542"],
+        fog: "rgba(226, 240, 250, 0.16)",
+        vignette: "rgba(12, 20, 38, 0.42)",
+        lightAngle: -0.5,
+        ambientTint: "rgba(255, 194, 130, 0.08)",
+        transitionToNext: "Salju mencair, pencahayaan menghangat, bunga mulai mekar.",
+        characters: [
+          { name: "Yuki", role: "penjaga salju", hair: "#e8f4fc", outfit: "#3a6b9c", ear: "round", prop: "flake", tail: "none", wing: false, style: "walker", lines: ["halooo, saljunya turun pelan di desa", "jendela rumah kayu pada nyala hangat ya"] },
+          { name: "Frost", role: "penjelajah musim dingin", hair: "#8fc5e8", outfit: "#25466e", ear: "pointed", prop: "coat", tail: "none", wing: false, style: "walker", lines: ["jejak kaki di salju kelihatan jelas banget", "udara dinginnya bikin mata jadi segar"] },
+          { name: "Nivi", role: "pembuat dekorasi", hair: "#f5b895", outfit: "#4a7c9b", ear: "round", prop: "garland", tail: "none", wing: false, style: "walker", lines: ["aku pasang hiasan hangat di depan rumah", "alun-alun desanya jadi makin meriah"] },
+          { name: "Noel", role: "penjaga hadiah", hair: "#c95b48", outfit: "#2c4c70", ear: "round", prop: "box", tail: "none", wing: false, style: "walker", lines: ["kotak hadiah kecilnya terbungkus rapi", "semuanya disiapkan dengan penuh kasih"] },
+          { name: "Lumi Snow", role: "pembawa cahaya", hair: "#ffe09e", outfit: "#38638f", ear: "elf", prop: "lantern", tail: "none", wing: false, style: "walker", lines: ["lentera hangatku nemenin jalan bersalju", "cahayanya lembut di tengah kabut dingin"] },
+          { name: "Sora Snow", role: "pengamat langit", hair: "#a8c7e8", outfit: "#1f3556", ear: "round", prop: "scarf", tail: "none", wing: false, style: "walker", lines: ["langit malam di desa salju cerah sekali", "pohon pinusnya berdiri tenang di bukit"] },
+          { name: "Crystal", role: "penjaga kristal es", hair: "#b8f0ff", outfit: "#3d6e99", ear: "pointed", prop: "prism", tail: "none", wing: false, style: "walker", lines: ["kristal esnya memantulkan cahaya perak", "danau bekunya halus seperti kaca"] },
+          { name: "Momo", role: "pembuat manusia salju", hair: "#f7efe6", outfit: "#d97b43", ear: "round", prop: "carrot", tail: "none", wing: false, style: "hopper", lines: ["manusia saljunya pakai syal kecil lucu", "aku bentuk pelan biar nggak gampang runtuh"] },
+          { name: "Kira", role: "penjaga lampu desa", hair: "#f5b96b", outfit: "#27446b", ear: "round", prop: "lamp", tail: "none", wing: false, style: "walker", lines: ["lampu jalan desanya menyala pas senja", "suasananya nyaman buat jalan santai"] },
+          { name: "Polar", role: "beruang kecil", hair: "#f2f5f7", outfit: "#d9824b", ear: "round", prop: "muffler", tail: "puff", wing: false, style: "hopper", lines: ["syal hangatku bikin leher tetap nyaman", "senang ketemu kamuu di desa salju"] }
+        ],
+        games: [
+          { id: "sv-1", name: "Snowman Builder", type: "builder", goal: "Hias area desa salju dengan minimal 5 elemen musim dingin.", hint: "Pilih elemen lalu ketuk area desa untuk memasang." },
+          { id: "sv-2", name: "Snowflake Match", type: "memory", goal: "Cocokkan pasangan keping salju yang sama.", hint: "Temukan dua kartu keping salju yang cocok." },
+          { id: "sv-3", name: "Winter Puzzle", type: "puzzle", goal: "Susun ubin musim dingin 1 sampai 8 berurutan.", hint: "Geser ubin ke ruang kosong hingga rapi." },
+          { id: "sv-4", name: "Snow Gift Hunt", type: "hidden", goal: "Temukan 6 kado kecil yang tersembunyi di desa.", hint: "Cari dan ketuk semua kado kecil di sekitar." }
+        ]
+      },
+      {
+        id: "blossom-garden",
+        index: 6,
+        name: "Taman Bunga",
+        enName: "Blossom Garden",
+        palette: ["#6ec47e", "#f7a6c2", "#cbb4ed", "#fce077", "#fff4c2"],
+        fog: "rgba(255, 246, 224, 0.14)",
+        vignette: "rgba(38, 66, 44, 0.32)",
+        lightAngle: -0.45,
+        ambientTint: "rgba(255, 240, 185, 0.09)",
+        transitionToNext: "Kamera mengikuti kupu-kupu bercahaya, kelopak berubah menjadi partikel, lalu negeri mimpi terbentuk.",
+        characters: [
+          { name: "Flora", role: "penjaga taman", hair: "#e88ca9", outfit: "#5ba868", ear: "elf", prop: "crown", tail: "none", wing: false, style: "walker", lines: ["halooo, bunga-bunga di taman lagi mekar", "kelopaknya ikut menari tertiup angin"] },
+          { name: "Hana", role: "perawat bunga", hair: "#f2a2b8", outfit: "#79bf84", ear: "round", prop: "can", tail: "none", wing: false, style: "walker", lines: ["aku siram bunga di dekat jalan melengkung", "semua daunnya kelihatan segar sekali"] },
+          { name: "Lily", role: "penjaga kolam", hair: "#f7e8a4", outfit: "#6ab39b", ear: "round", prop: "lotus", tail: "none", wing: false, style: "walker", lines: ["kolam kecilnya tenang dan memantulkan langit", "ada daun teratai yang mengapung pelan"] },
+          { name: "Rosie", role: "perawat mawar", hair: "#e66c8a", outfit: "#4f945c", ear: "round", prop: "rose", tail: "none", wing: false, style: "walker", lines: ["mawar merah muda di sini harum lembut", "aku jaga batangnya biar tumbuh indah"] },
+          { name: "Daisy", role: "pembawa bibit", hair: "#fff2a6", outfit: "#6bb872", ear: "round", prop: "seed", tail: "none", wing: false, style: "hopper", lines: ["bibit kecil ini nanti jadi bunga cantik", "ditanam pelan di tanah yang subur"] },
+          { name: "Tulip", role: "seniman taman", hair: "#d49ce8", outfit: "#69b378", ear: "round", prop: "palette", tail: "none", wing: false, style: "walker", lines: ["warna taman ini bikin mata betah lama-lama", "tiap sudut punya pola bunga tersendiri"] },
+          { name: "Iris", role: "penjaga kupu-kupu", hair: "#a58ce6", outfit: "#f5d77f", ear: "elf", prop: "butterfly", tail: "none", wing: true, style: "flier", lines: ["kupu-kupunya hinggap sebentar di kelopak", "sayapnya bergerak lembut di bawah sinar"] },
+          { name: "Bloom", role: "penanam bunga", hair: "#88c97b", outfit: "#c48b5a", ear: "round", prop: "trowel", tail: "none", wing: false, style: "walker", lines: ["aku rapikan tanah di pinggir pagar taman", "bunga-bunga kecil tumbuh berderet manis"] },
+          { name: "Poppy", role: "penjelajah taman", hair: "#f58c73", outfit: "#5ea66c", ear: "round", prop: "hat", tail: "none", wing: false, style: "hopper", lines: ["jalan setapak di taman ini berkelok lucu", "aku suka mampir ke dekat air mancur"] },
+          { name: "Violet", role: "penjaga gazebo", hair: "#b388eb", outfit: "#fff3d6", ear: "round", prop: "tea", tail: "none", wing: false, style: "walker", lines: ["gazebo tamannya teduh dan nyaman banget", "angin sore di sini terasa pas sekali"] }
+        ],
+        games: [
+          { id: "bg-1", name: "Flower Garden", type: "builder", goal: "Tanam minimal 5 bunga indah di taman.", hint: "Pilih jenis bunga lalu ketuk area taman." },
+          { id: "bg-2", name: "Butterfly Match", type: "memory", goal: "Cocokkan pasangan kupu-kupu dan bunga taman.", hint: "Temukan dua kartu yang cocok." },
+          { id: "bg-3", name: "Flower Puzzle", type: "puzzle", goal: "Susun ubin taman bunga 1 sampai 8 berurutan.", hint: "Geser ubin ke kotak kosong hingga selesai." },
+          { id: "bg-4", name: "Garden Memory", type: "memory", goal: "Cocokkan seluruh pasangan kartu taman.", hint: "Buka kartu dan temukan pasangannya." }
+        ]
+      },
+      {
+        id: "dream-universe",
+        index: 7,
+        name: "Negeri Mimpi",
+        enName: "Dream Universe",
+        palette: ["#3a65b8", "#9c7ae8", "#7be4f5", "#f7f9ff", "#ffd678"],
+        fog: "rgba(216, 210, 255, 0.15)",
+        vignette: "rgba(20, 24, 56, 0.36)",
+        lightAngle: -0.5,
+        ambientTint: "rgba(255, 226, 158, 0.09)",
+        transitionToNext: "Menutup perjalanan di Negeri Mimpi.",
+        characters: [
+          { name: "Dream", role: "penjaga negeri mimpi", hair: "#c7b2ff", outfit: "#466ec2", ear: "elf", prop: "star", tail: "none", wing: true, style: "flier", lines: ["halooo, ini puncak dari perjalanan kita", "semua kenangan indah berkumpul di sini"] },
+          { name: "Aurora", role: "pembawa cahaya", hair: "#8cf0e6", outfit: "#6f56b8", ear: "elf", prop: "ribbon", tail: "none", wing: true, style: "flier", lines: ["aurora di langit mimpi bergerak anggun", "warnanya lembut menyatukan semua dunia"] },
+          { name: "Mira", role: "penjelajah mimpi", hair: "#f5c2e7", outfit: "#4b74c4", ear: "round", prop: "lantern", tail: "none", wing: false, style: "walker", lines: ["istana fantasi di atas awan kelihatan damai", "sungai cahayanya mengalir pelan sekali"] },
+          { name: "Celest", role: "penjaga langit", hair: "#ffe08c", outfit: "#3c5da8", ear: "pointed", prop: "crown", tail: "none", wing: true, style: "flier", lines: ["langit negeri mimpi selalu terasa lapang", "bintang-bintangnya bersinar penuh kehangatan"] },
+          { name: "Liora", role: "penjaga taman cahaya", hair: "#9be8d8", outfit: "#5d4da8", ear: "elf", prop: "blossom", tail: "none", wing: false, style: "walker", lines: ["pohon ajaib di taman cahaya berdaun lembut", "setiap rantingnya memancarkan kilau halus"] },
+          { name: "Nara Dream", role: "penjaga kenangan", hair: "#f2b8d0", outfit: "#4a6ab5", ear: "round", prop: "book", tail: "none", wing: false, style: "walker", lines: ["cerita dari tiap dunia tersimpan rapi di sini", "semuanya manis untuk dikenang kembali"] },
+          { name: "Eira", role: "penjaga istana", hair: "#e8efff", outfit: "#6c52b5", ear: "round", prop: "key", tail: "none", wing: false, style: "walker", lines: ["jembatan dan air terjunnya berpadu harmonis", "istana ini menyambut dengan hangat"] },
+          { name: "Rune", role: "penjaga simbol", hair: "#ffd685", outfit: "#3f5fa3", ear: "pointed", prop: "glyph", tail: "none", wing: false, style: "walker", lines: ["simbol-simbol cahayanya berpijar pelan", "menandai langkah perjalanan kamuu"] },
+          { name: "Arlo", role: "penjelajah terakhir", hair: "#8ecae6", outfit: "#58489e", ear: "round", prop: "compass", tail: "none", wing: true, style: "flier", lines: ["seru banget ya menjelajah delapan dunia", "setiap tempat punya pesona tersendiri"] },
+          { name: "Lumi Dream", role: "pembawa harapan", hair: "#fff0b3", outfit: "#5378c7", ear: "elf", prop: "spark", tail: "none", wing: true, style: "flier", lines: ["makasii yaa udah menemani sampai sini", "semoga harimu selalu penuh cahaya baik"] }
+        ],
+        games: [
+          { id: "du-1", name: "Dream World Builder", type: "builder", goal: "Susun elemen negeri mimpi dengan minimal 5 objek.", hint: "Pilih elemen lalu ketuk kanvas mimpi." },
+          { id: "du-2", name: "Character Memory", type: "memory", goal: "Cocokkan pasangan simbol negeri mimpi.", hint: "Temukan dua kartu yang cocok." },
+          { id: "du-3", name: "Magic Puzzle", type: "puzzle", goal: "Susun ubin ajaib 1 sampai 8 hingga berurutan.", hint: "Geser ubin ke kotak kosong dengan tepat." },
+          { id: "du-4", name: "Little Universe Quiz", type: "quiz", goal: "Jawab 3 pertanyaan perjalanan dengan benar.", hint: "Pilih jawaban yang sesuai dengan perjalanan dunia." }
+        ]
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: "Dunia pertama yang menyambut di awal perjalanan adalah...",
+        options: ["Hutan Ajaib", "Kota Permen", "Desa Salju"],
+        answer: 0
+      },
+      {
+        q: "Di dunia manakah karakter berenang melewati terumbu karang?",
+        options: ["Negeri Awan", "Kerajaan Bawah Laut", "Taman Bunga"],
+        answer: 1
+      },
+      {
+        q: "Dunia kedelapan yang menyatukan nuansa perjalanan adalah...",
+        options: ["Galaksi Bintang", "Negeri Mimpi", "Hutan Ajaib"],
+        answer: 1
+      }
+    ];
+
+    // =========================================================================
+    // SAVEMANAGER (LOCALSTORAGE DENGAN TRY-CATCH)
+    // =========================================================================
+    class SaveManager {
+      constructor() {
+        this.storageKey = "adels_little_universe_save_v1";
+        this.available = true;
+        this.data = this.getDefaultData();
+        this.load();
+      }
+
+      getDefaultData() {
+        return {
+          unlockedWorldIndex: 0,
+          completedGames: {},
+          bestScores: {},
+          collections: {},
+          audio: { playing: false, muted: false, volume: 0.7 },
+          quality: "high",
+          storyCompleted: false,
+          visitedWorlds: [0]
+        };
+      }
+
+      load() {
+        try {
+          const raw = window.localStorage.getItem(this.storageKey);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            this.data = {
+              ...this.getDefaultData(),
+              ...parsed,
+              audio: { ...this.getDefaultData().audio, ...(parsed.audio || {}) },
+              completedGames: { ...(parsed.completedGames || {}) },
+              bestScores: { ...(parsed.bestScores || {}) },
+              collections: { ...(parsed.collections || {}) },
+              visitedWorlds: Array.isArray(parsed.visitedWorlds) ? parsed.visitedWorlds : [0]
+            };
+          }
+        } catch (_err) {
+          this.available = false;
+        }
+      }
+
+      save() {
+        if (!this.available) return;
+        try {
+          window.localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+        } catch (_err) {
+          this.available = false;
+        }
+      }
+
+      reset() {
+        this.data = this.getDefaultData();
+        try {
+          window.localStorage.removeItem(this.storageKey);
+        } catch (_err) {
+          // Abaikan bila storage tidak tersedia
+        }
+        this.save();
+      }
+    }
+
+    // =========================================================================
+    // QUALITYMANAGER
+    // =========================================================================
+    class QualityManager {
+      constructor(saveManager) {
+        this.saveManager = saveManager;
+        this.level = saveManager.data.quality || "high";
+        this.reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      }
+
+      setLevel(level) {
+        if (["low", "medium", "high"].includes(level)) {
+          this.level = level;
+          this.saveManager.data.quality = level;
+          this.saveManager.save();
+        }
+      }
+
+      getDprCap() {
+        if (this.level === "low") return 1;
+        if (this.level === "medium") return 1.5;
+        return 2;
+      }
+
+      getParticleLimit() {
+        if (this.reducedMotion) return 10;
+        if (this.level === "low") return 18;
+        if (this.level === "medium") return 38;
+        return 68;
+      }
+
+      allowHeavyEffects() {
+        return !this.reducedMotion && this.level !== "low";
+      }
+    }
+
+    // =========================================================================
+    // AUDIOMANAGER (MUSIC.MP3 + WEB AUDIO API SFX)
+    // =========================================================================
+    class AudioManager {
+      constructor(saveManager) {
+        this.saveManager = saveManager;
+        this.audioEl = document.getElementById("bgMusic");
+        this.musicAvailable = true;
+        this.fadeRaf = null;
+        this.ctx = null;
+
+        this.audioEl.volume = this.saveManager.data.audio.volume ?? 0.7;
+        this.audioEl.muted = Boolean(this.saveManager.data.audio.muted);
+
+        this.audioEl.addEventListener("error", () => {
+          this.musicAvailable = false;
+          this.syncControls();
+        });
+
+        this.audioEl.addEventListener("canplaythrough", () => {
+          this.musicAvailable = true;
+          this.syncControls();
+        });
+      }
+
+      ensureWebAudio() {
+        if (this.saveManager.data.audio.muted) return null;
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      playSfx(type) {
+        const ctx = this.ensureWebAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          const vol = Math.max(0.02, (this.saveManager.data.audio.volume ?? 0.7) * 0.14);
+          if (type === "tap") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(740, now + 0.08);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } else if (type === "character") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(660, now + 0.14);
+            gain.gain.setValueAtTime(vol * 1.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          } else if (type === "win" || type === "reward") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.09);
+            osc.frequency.setValueAtTime(783.99, now + 0.18);
+            gain.gain.setValueAtTime(vol * 1.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.start(now);
+            osc.stop(now + 0.35);
+          } else if (type === "transition") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(280, now);
+            osc.frequency.exponentialRampToValueAtTime(480, now + 0.45);
+            gain.gain.setValueAtTime(vol * 0.85, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.52);
+          }
+        } catch (_err) {
+          // Abaikan jika Web Audio dibatasi
+        }
+      }
+
+      fadeTo(targetVolume, durationMs = 700, onDone = null) {
+        if (!this.musicAvailable) {
+          if (onDone) onDone();
+          return;
+        }
+        if (this.fadeRaf) cancelAnimationFrame(this.fadeRaf);
+        const startVol = this.audioEl.volume;
+        const clampedTarget = Math.max(0, Math.min(1, targetVolume));
+        const startTime = performance.now();
+
+        const step = (now) => {
+          const t = Math.min(1, (now - startTime) / Math.max(50, durationMs));
+          this.audioEl.volume = startVol + (clampedTarget - startVol) * t;
+          if (t < 1) {
+            this.fadeRaf = requestAnimationFrame(step);
+          } else {
+            this.fadeRaf = null;
+            if (onDone) onDone();
+          }
+        };
+        this.fadeRaf = requestAnimationFrame(step);
+      }
+
+      playMusic(withFade = true) {
+        if (!this.musicAvailable) return;
+        const target = this.saveManager.data.audio.volume ?? 0.7;
+        if (withFade) {
+          this.audioEl.volume = 0.02;
+        } else {
+          this.audioEl.volume = target;
+        }
+        const p = this.audioEl.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            // Gagal memutar otomatis atau file belum tersedia; tetap aman
+          });
+        }
+        this.saveManager.data.audio.playing = true;
+        this.saveManager.save();
+        if (withFade) {
+          this.fadeTo(target, 800);
+        }
+        this.syncControls();
+      }
+
+      pauseMusic(withFade = true) {
+        this.saveManager.data.audio.playing = false;
+        this.saveManager.save();
+        if (!this.musicAvailable) {
+          this.syncControls();
+          return;
+        }
+        if (withFade && !this.audioEl.paused) {
+          this.fadeTo(0.0, 500, () => {
+            this.audioEl.pause();
+            this.audioEl.volume = this.saveManager.data.audio.volume ?? 0.7;
+            this.syncControls();
+          });
+        } else {
+          this.audioEl.pause();
+          this.syncControls();
+        }
+      }
+
+      togglePlay() {
+        if (this.audioEl.paused) {
+          this.playMusic(true);
+        } else {
+          this.pauseMusic(true);
+        }
+      }
+
+      toggleMute() {
+        const nextMuted = !this.saveManager.data.audio.muted;
+        this.audioEl.muted = nextMuted;
+        this.saveManager.data.audio.muted = nextMuted;
+        this.saveManager.save();
+        this.syncControls();
+      }
+
+      setVolume(val) {
+        const v = Math.max(0, Math.min(1, Number(val)));
+        this.saveManager.data.audio.volume = v;
+        this.saveManager.save();
+        if (this.musicAvailable) {
+          this.audioEl.volume = v;
+        }
+      }
+
+      syncControls() {
+        const playBtn = document.getElementById("btnAudioToggle");
+        const muteBtn = document.getElementById("btnMuteToggle");
+        const iconPlay = document.getElementById("iconAudioPlay");
+        const iconPause = document.getElementById("iconAudioPause");
+        const iconUnmuted = document.getElementById("iconUnmuted");
+        const iconMuted = document.getElementById("iconMuted");
+
+        if (!this.musicAvailable) {
+          playBtn.disabled = true;
+          playBtn.title = "music.mp3 tidak dimuat";
+          iconPlay.style.display = "inline";
+          iconPause.style.display = "none";
+        } else {
+          playBtn.disabled = false;
+          playBtn.title = this.audioEl.paused ? "Putar musik" : "Jeda musik";
+          iconPlay.style.display = this.audioEl.paused ? "inline" : "none";
+          iconPause.style.display = this.audioEl.paused ? "none" : "inline";
+        }
+
+        const isMuted = Boolean(this.saveManager.data.audio.muted);
+        iconUnmuted.style.display = isMuted ? "none" : "inline";
+        iconMuted.style.display = isMuted ? "inline" : "none";
+        muteBtn.title = isMuted ? "Suarakan" : "Bisukan";
+      }
+    }
+
+    // =========================================================================
+    // PARTICLEMANAGER (OBJECT POOLING + DELTA TIME)
+    // =========================================================================
+    class ParticleManager {
+      constructor(qualityManager) {
+        this.qualityManager = qualityManager;
+        this.pool = [];
+        this.maxPool = 90;
+        for (let i = 0; i < this.maxPool; i++) {
+          this.pool.push({
+            active: false,
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            size: 3,
+            alpha: 0,
+            life: 0,
+            maxLife: 1,
+            color: "#ffe39e",
+            kind: "spark"
+          });
+        }
+        this.ambientTimer = 0;
+      }
+
+      reset() {
+        for (let i = 0; i < this.pool.length; i++) {
+          this.pool[i].active = false;
+        }
+      }
+
+      spawn(opts) {
+        const limit = this.qualityManager.getParticleLimit();
+        let activeCount = 0;
+        for (let i = 0; i < this.pool.length; i++) {
+          if (this.pool[i].active) activeCount++;
+        }
+        if (activeCount >= limit) return;
+
+        for (let i = 0; i < this.pool.length; i++) {
+          const p = this.pool[i];
+          if (!p.active) {
+            p.active = true;
+            p.x = opts.x ?? 0;
+            p.y = opts.y ?? 0;
+            p.vx = opts.vx ?? 0;
+            p.vy = opts.vy ?? -14;
+            p.size = opts.size ?? 3;
+            p.alpha = opts.alpha ?? 0.8;
+            p.life = 0;
+            p.maxLife = opts.maxLife ?? 2.4;
+            p.color = opts.color ?? "#ffe39e";
+            p.kind = opts.kind ?? "spark";
+            break;
+          }
+        }
+      }
+
+      emitBurst(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const speed = 28 + Math.random() * 58;
+          this.spawn({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 18,
+            size: 2.5 + Math.random() * 3.5,
+            alpha: 0.95,
+            maxLife: 0.8 + Math.random() * 0.6,
+            color,
+            kind: "spark"
+          });
+        }
+      }
+
+      updateAmbient(dt, width, height, worldIndex) {
+        this.ambientTimer += dt;
+        const interval = this.qualityManager.level === "high" ? 0.16 : 0.34;
+        if (this.ambientTimer < interval) return;
+        this.ambientTimer = 0;
+
+        const wId = WORLDS_DATA[worldIndex]?.id || "enchanted-forest";
+        if (wId === "enchanted-forest") {
+          this.spawn({
+            x: Math.random() * width,
+            y: height * (0.35 + Math.random() * 0.55),
+            vx: -10 + Math.random() * 20,
+            vy: -12 - Math.random() * 14,
+            size: 2.6 + Math.random() * 2.2,
+            alpha: 0.85,
+            maxLife: 3.4 + Math.random() * 2,
+            color: "#f9e076",
+            kind: "firefly"
+          });
+        } else if (wId === "ocean-kingdom") {
+          this.spawn({
+            x: Math.random() * width,
+            y: height * (0.65 + Math.random() * 0.32),
+            vx: -8 + Math.random() * 16,
+            vy: -26 - Math.random() * 24,
+            size: 2.5 + Math.random() * 4.2,
+            alpha: 0.65,
+            maxLife: 3.2 + Math.random() * 2,
+            color: "#b8f7ff",
+            kind: "bubble"
+          });
+        } else if (wId === "candy-town") {
+          const cols = ["#ffb3d1", "#ffd2a6", "#d7bef7", "#b5e2fa"];
+          this.spawn({
+            x: Math.random() * width,
+            y: height * (0.2 + Math.random() * 0.6),
+            vx: (Math.random() - 0.5) * 18,
+            vy: -14 - Math.random() * 14,
+            size: 3 + Math.random() * 3,
+            alpha: 0.8,
+            maxLife: 2.8 + Math.random() * 1.6,
+            color: cols[Math.floor(Math.random() * cols.length)],
+            kind: "spark"
+          });
+        } else if (wId === "starlight-galaxy") {
+          this.spawn({
+            x: Math.random() * width,
+            y: Math.random() * height * 0.85,
+            vx: (Math.random() - 0.5) * 8,
+            vy: (Math.random() - 0.5) * 8,
+            size: 1.6 + Math.random() * 2.6,
+            alpha: 0.9,
+            maxLife: 2.6 + Math.random() * 2.2,
+            color: Math.random() > 0.4 ? "#fff0a8" : "#7ce8ff",
+            kind: "star"
+          });
+        } else if (wId === "cloud-kingdom") {
+          this.spawn({
+            x: Math.random() * width,
+            y: height * (0.2 + Math.random() * 0.65),
+            vx: 14 + Math.random() * 16,
+            vy: -6 + Math.random() * 12,
+            size: 2.5 + Math.random() * 2.5,
+            alpha: 0.72,
+            maxLife: 3.5 + Math.random() * 2,
+            color: "#fff8e7",
+            kind: "spark"
+          });
+        } else if (wId === "snow-village") {
+          this.spawn({
+            x: Math.random() * width,
+            y: -10,
+            vx: -12 + Math.random() * 24,
+            vy: 28 + Math.random() * 26,
+            size: 2.2 + Math.random() * 3.2,
+            alpha: 0.86,
+            maxLife: 4.5 + Math.random() * 2,
+            color: "#f4faff",
+            kind: "snow"
+          });
+        } else if (wId === "blossom-garden") {
+          const petals = ["#ffb3cc", "#ffd6e4", "#fce38a", "#e1c4ff"];
+          this.spawn({
+            x: Math.random() * width,
+            y: height * (0.15 + Math.random() * 0.45),
+            vx: 16 + Math.random() * 18,
+            vy: 14 + Math.random() * 14,
+            size: 3.2 + Math.random() * 2.8,
+            alpha: 0.84,
+            maxLife: 3.6 + Math.random() * 2,
+            color: petals[Math.floor(Math.random() * petals.length)],
+            kind: "petal"
+          });
+        } else {
+          this.spawn({
+            x: Math.random() * width,
+            y: height * (0.25 + Math.random() * 0.65),
+            vx: -10 + Math.random() * 20,
+            vy: -16 - Math.random() * 14,
+            size: 2.5 + Math.random() * 3,
+            alpha: 0.88,
+            maxLife: 3.2 + Math.random() * 2,
+            color: Math.random() > 0.5 ? "#ffe08c" : "#a8f0ff",
+            kind: "spark"
+          });
+        }
+      }
+
+      update(dt, width, height, worldIndex) {
+        this.updateAmbient(dt, width, height, worldIndex);
+        for (let i = 0; i < this.pool.length; i++) {
+          const p = this.pool[i];
+          if (!p.active) continue;
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            p.active = false;
+            continue;
+          }
+          if (p.kind === "firefly") {
+            p.x += (p.vx + Math.sin(p.life * 3.1 + i) * 14) * dt;
+            p.y += (p.vy + Math.cos(p.life * 2.4 + i) * 10) * dt;
+          } else if (p.kind === "petal" || p.kind === "snow") {
+            p.x += (p.vx + Math.sin(p.life * 2.6 + i) * 18) * dt;
+            p.y += p.vy * dt;
+          } else {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          }
+        }
+      }
+
+      draw(ctx) {
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        for (let i = 0; i < this.pool.length; i++) {
+          const p = this.pool[i];
+          if (!p.active) continue;
+          const progress = p.life / p.maxLife;
+          const fade = progress < 0.2 ? progress / 0.2 : 1 - (progress - 0.2) / 0.8;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha * fade);
+          ctx.fillStyle = p.color;
+          if (p.kind === "bubble") {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    // =========================================================================
+    // PATHMANAGER & CHARACTER + CHARACTERANIMATOR + CHARACTERMANAGER
+    // =========================================================================
+    class PathManager {
+      createWaypointsForWorld(worldIndex, width, height) {
+        const groundY = height * 0.72;
+        const midY = height * 0.52;
+        const safeLeft = Math.max(52, width * 0.09);
+        const safeRight = Math.min(width - 52, width * 0.91);
+        const span = Math.max(120, safeRight - safeLeft);
+
+        return [
+          [
+            { x: safeLeft + span * 0.14, y: groundY },
+            { x: safeLeft + span * 0.38, y: groundY - 8 },
+            { x: safeLeft + span * 0.56, y: groundY + 4 }
+          ],
+          [
+            { x: safeLeft + span * 0.28, y: groundY + 6 },
+            { x: safeLeft + span * 0.68, y: groundY - 6 },
+            { x: safeLeft + span * 0.48, y: groundY + 10 }
+          ],
+          [
+            { x: safeLeft + span * 0.18, y: midY - 24 },
+            { x: safeLeft + span * 0.5, y: midY - 52 },
+            { x: safeLeft + span * 0.82, y: midY - 28 }
+          ],
+          [
+            { x: safeLeft + span * 0.35, y: groundY - 4 },
+            { x: safeLeft + span * 0.78, y: groundY + 8 },
+            { x: safeLeft + span * 0.6, y: groundY - 10 }
+          ],
+          [
+            { x: safeLeft + span * 0.24, y: midY - 12 },
+            { x: safeLeft + span * 0.58, y: midY - 44 },
+            { x: safeLeft + span * 0.86, y: midY - 16 }
+          ]
+        ];
+      }
+
+      easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+    }
+
+    class CharacterAnimator {
+      updateCharacter(char, dt, elapsed, allChars, width, height) {
+        if (char.state === "talking") {
+          char.talkTimer += dt;
+          char.greetPhase += dt * 5;
+          char.squash = 1 + Math.sin(char.greetPhase) * 0.04;
+          return;
+        }
+
+        if (char.pauseTimer > 0) {
+          char.pauseTimer -= dt;
+          char.state = "idle";
+          char.squash += (1 - char.squash) * Math.min(1, dt * 8);
+          return;
+        }
+
+        // Berjalan / terbang / berenang menuju waypoint berikutnya
+        const target = char.waypoints[char.wpIndex];
+        if (!target) return;
+
+        const dx = target.x - char.x;
+        const dy = target.y - char.y;
+        const dist = Math.hypot(dx, dy);
+
+        // Collision avoidance ringan antar karakter aktif
+        let avoidX = 0;
+        let avoidY = 0;
+        const minDist = char.radius * 2.55;
+        for (let i = 0; i < allChars.length; i++) {
+          const other = allChars[i];
+          if (other === char || !other.active) continue;
+          const odx = char.x - other.x;
+          const ody = char.y - other.y;
+          const d = Math.hypot(odx, ody);
+          if (d > 0.01 && d < minDist) {
+            const push = ((minDist - d) / minDist) * 32;
+            avoidX += (odx / d) * push;
+            avoidY += (ody / d) * push * 0.5;
+          }
+        }
+
+        if (dist < 6) {
+          char.wpIndex = (char.wpIndex + 1) % char.waypoints.length;
+          char.pauseTimer = 1.4 + Math.random() * 1.6;
+          char.state = "idle";
+        } else {
+          const speed = char.speed * (char.style === "flier" || char.style === "swimmer" ? 1.08 : 0.92);
+          const step = Math.min(dist, speed * dt);
+          const nx = dx / dist;
+          const ny = dy / dist;
+
+          char.x += nx * step + avoidX * dt;
+          char.y += ny * step + avoidY * dt;
+
+          // Batas aman layar
+          const padX = Math.max(46, width * 0.08);
+          const padTop = Math.max(96, height * 0.18);
+          const padBot = Math.max(96, height * 0.16);
+          char.x = Math.max(padX, Math.min(width - padX, char.x));
+          char.y = Math.max(padTop, Math.min(height - padBot, char.y));
+
+          if (Math.abs(nx) > 0.05) {
+            char.facing = nx >= 0 ? 1 : -1;
+          }
+
+          if (char.style === "flier") {
+            char.state = "flying";
+            char.y += Math.sin(elapsed * 3.2 + char.seed) * 14 * dt;
+          } else if (char.style === "swimmer") {
+            char.state = "swimming";
+            char.y += Math.sin(elapsed * 2.7 + char.seed) * 16 * dt;
+          } else {
+            char.state = "walking";
+          }
+
+          const gaitFreq = char.style === "hopper" ? 9 : 7;
+          char.squash = 1 + Math.sin(elapsed * gaitFreq + char.seed) * 0.045;
+        }
+      }
+
+      drawCharacter(ctx, char, elapsed) {
+        if (!char.active) return;
+        const r = char.radius;
+        const headR = r * 0.54;
+        const bodyH = r * 0.72;
+        const bob = Math.sin(elapsed * 3.4 + char.seed) * (char.state === "idle" ? 2.2 : 3.4);
+        const blink = Math.sin(elapsed * 1.9 + char.seed * 2.1) > 0.975;
+
+        ctx.save();
+        ctx.translate(char.x, char.y + bob);
+
+        // Bayangan lembut di bawah karakter
+        ctx.fillStyle = "rgba(5, 10, 22, 0.24)";
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.92, r * 0.56, r * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.scale(char.facing * char.squash, 2 - char.squash);
+
+        // Ekor atau sayap di belakang tubuh
+        if (char.wing) {
+          const flap = Math.sin(elapsed * 8 + char.seed) * 0.28;
+          ctx.save();
+          ctx.translate(-r * 0.18, -bodyH * 0.45);
+          ctx.rotate(-0.35 + flap);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.28, -r * 0.12, r * 0.34, r * 0.16, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (char.tail === "bushy" || char.tail === "puff" || char.tail === "fin" || char.tail === "plume") {
+          const wag = Math.sin(elapsed * 5 + char.seed) * 0.22;
+          ctx.save();
+          ctx.translate(-r * 0.34, bodyH * 0.12);
+          ctx.rotate(wag);
+          ctx.fillStyle = char.hair;
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.26, 0, r * 0.3, r * 0.18, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Kaki
+        const stride = (char.state === "walking" || char.state === "hopper")
+          ? Math.sin(elapsed * 8 + char.seed) * r * 0.22
+          : 0;
+        ctx.strokeStyle = char.hair;
+        ctx.lineWidth = Math.max(3, r * 0.12);
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.16, bodyH * 0.42);
+        ctx.lineTo(-r * 0.16 + stride, bodyH * 0.85);
+        ctx.moveTo(r * 0.16, bodyH * 0.42);
+        ctx.lineTo(r * 0.16 - stride, bodyH * 0.85);
+        ctx.stroke();
+
+        // Tubuh & pakaian
+        ctx.fillStyle = char.outfit;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.34, -bodyH * 0.15, r * 0.68, bodyH * 0.65, r * 0.22);
+        ctx.fill();
+
+        // Lengan + gestur sapa saat talking
+        const waveAngle = char.state === "talking"
+          ? -1.1 + Math.sin(elapsed * 12) * 0.45
+          : Math.sin(elapsed * 3.5 + char.seed) * 0.15;
+        ctx.save();
+        ctx.translate(r * 0.26, -bodyH * 0.02);
+        ctx.rotate(waveAngle);
+        ctx.strokeStyle = char.skin;
+        ctx.lineWidth = Math.max(2.8, r * 0.11);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(r * 0.24, r * 0.22);
+        ctx.stroke();
+        ctx.restore();
+
+        // Telinga sesuai ciri khas
+        const headY = -bodyH * 0.56;
+        if (char.ear === "bunny") {
+          ctx.fillStyle = char.hair;
+          ctx.beginPath();
+          ctx.ellipse(-headR * 0.35, headY - headR * 1.05, headR * 0.18, headR * 0.55, -0.18, 0, Math.PI * 2);
+          ctx.ellipse(headR * 0.15, headY - headR * 1.05, headR * 0.18, headR * 0.55, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (char.ear === "elf" || char.ear === "pointed") {
+          ctx.fillStyle = char.skin;
+          ctx.beginPath();
+          ctx.moveTo(-headR * 0.85, headY);
+          ctx.lineTo(-headR * 1.32, headY - headR * 0.18);
+          ctx.lineTo(-headR * 0.85, headY + headR * 0.22);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Kepala bervolume
+        ctx.fillStyle = char.skin;
+        ctx.beginPath();
+        ctx.arc(0, headY, headR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rambut bervolume di atas & samping kepala
+        ctx.fillStyle = char.hair;
+        ctx.beginPath();
+        ctx.arc(0, headY - headR * 0.18, headR * 1.04, Math.PI * 0.96, Math.PI * 2.04);
+        ctx.quadraticCurveTo(headR * 1.08, headY + headR * 0.35, headR * 0.72, headY + headR * 0.55);
+        ctx.lineTo(headR * 0.52, headY + headR * 0.05);
+        ctx.lineTo(0, headY + headR * 0.22);
+        ctx.lineTo(-headR * 0.52, headY + headR * 0.05);
+        ctx.lineTo(-headR * 0.72, headY + headR * 0.55);
+        ctx.quadraticCurveTo(-headR * 1.08, headY + headR * 0.35, -headR * 1.04, headY - headR * 0.02);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mata ekspresif
+        const eyeY = headY + headR * 0.16;
+        if (blink) {
+          ctx.strokeStyle = "#222536";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(-headR * 0.36, eyeY);
+          ctx.lineTo(-headR * 0.14, eyeY);
+          ctx.moveTo(headR * 0.24, eyeY);
+          ctx.lineTo(headR * 0.46, eyeY);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "#1f2438";
+          ctx.beginPath();
+          ctx.ellipse(-headR * 0.25, eyeY, headR * 0.12, headR * 0.17, 0, 0, Math.PI * 2);
+          ctx.ellipse(headR * 0.35, eyeY, headR * 0.12, headR * 0.17, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(-headR * 0.21, eyeY - headR * 0.06, headR * 0.05, 0, Math.PI * 2);
+          ctx.arc(headR * 0.39, eyeY - headR * 0.06, headR * 0.05, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Pipi lembut & senyum kecil
+        ctx.fillStyle = "rgba(247, 130, 152, 0.36)";
+        ctx.beginPath();
+        ctx.ellipse(-headR * 0.42, eyeY + headR * 0.22, headR * 0.14, headR * 0.08, 0, 0, Math.PI * 2);
+        ctx.ellipse(headR * 0.52, eyeY + headR * 0.22, headR * 0.14, headR * 0.08, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#2a2e42";
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(headR * 0.06, eyeY + headR * 0.24, headR * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+
+        // Rim light tipis
+        ctx.strokeStyle = "rgba(255, 250, 224, 0.35)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, headY, headR, Math.PI * 1.15, Math.PI * 1.75);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    class CharacterManager {
+      constructor(pathManager, animator) {
+        this.pathManager = pathManager;
+        this.animator = animator;
+        this.characters = [];
+        this.activeChar = null;
+        this.skins = ["#ffe5cf", "#f7d4b5", "#e8be9a", "#d6a47e"];
+      }
+
+      loadWorldCharacters(worldIndex, width, height) {
+        const world = WORLDS_DATA[worldIndex];
+        const paths = this.pathManager.createWaypointsForWorld(worldIndex, width, height);
+        const baseRadius = Math.max(24, Math.min(36, Math.min(width, height) * 0.052));
+
+        // Tampilkan 6 karakter aktif bergantian per scene agar komposisi tetap bersih & anti-overlap
+        this.characters = world.characters.map((c, idx) => {
+          const wp = paths[idx % paths.length];
+          const start = wp[0];
+          const active = idx < 6;
+          return {
+            ...c,
+            id: `${world.id}-c${idx}`,
+            worldIndex,
+            skin: this.skins[idx % this.skins.length],
+            x: start.x + (idx % 2 === 0 ? -14 : 14),
+            y: start.y,
+            radius: baseRadius * (0.92 + (idx % 3) * 0.08),
+            waypoints: wp,
+            wpIndex: (idx + 1) % wp.length,
+            speed: 22 + (idx % 4) * 5,
+            pauseTimer: idx * 0.55,
+            talkTimer: 0,
+            greetPhase: 0,
+            facing: idx % 2 === 0 ? 1 : -1,
+            squash: 1,
+            state: "idle",
+            active,
+            seed: idx * 1.73 + worldIndex * 3.1
+          };
+        });
+        this.activeChar = null;
+      }
+
+      resize(width, height, worldIndex) {
+        const paths = this.pathManager.createWaypointsForWorld(worldIndex, width, height);
+        const baseRadius = Math.max(24, Math.min(36, Math.min(width, height) * 0.052));
+        this.characters.forEach((char, idx) => {
+          char.waypoints = paths[idx % paths.length];
+          char.wpIndex = char.wpIndex % char.waypoints.length;
+          char.radius = baseRadius * (0.92 + (idx % 3) * 0.08);
+          char.x = Math.max(48, Math.min(width - 48, char.x));
+          char.y = Math.max(100, Math.min(height - 100, char.y));
+        });
+      }
+
+      update(dt, elapsed, width, height) {
+        for (let i = 0; i < this.characters.length; i++) {
+          this.animator.updateCharacter(this.characters[i], dt, elapsed, this.characters, width, height);
+        }
+      }
+
+      draw(ctx, elapsed) {
+        for (let i = 0; i < this.characters.length; i++) {
+          this.animator.drawCharacter(ctx, this.characters[i], elapsed);
+        }
+      }
+
+      hitTest(px, py) {
+        for (let i = this.characters.length - 1; i >= 0; i--) {
+          const c = this.characters[i];
+          if (!c.active) continue;
+          const d = Math.hypot(px - c.x, py - (c.y - c.radius * 0.25));
+          if (d <= c.radius * 1.25) {
+            return c;
+          }
+        }
+        return null;
+      }
+
+      selectCharacter(char) {
+        if (this.activeChar && this.activeChar !== char) {
+          this.activeChar.state = "idle";
+          this.activeChar.pauseTimer = 0.6;
+        }
+        this.activeChar = char;
+        char.state = "talking";
+        char.talkTimer = 0;
+        char.pauseTimer = 3.2;
+      }
+
+      clearSelection() {
+        if (this.activeChar) {
+          this.activeChar.state = "idle";
+          this.activeChar.pauseTimer = 0.8;
+          this.activeChar = null;
+        }
+      }
+    }
+
+    // =========================================================================
+    // WORLDMANAGER (5 LAPISAN PARALLAX + COLOR GRADING PER DUNIA)
+    // =========================================================================
+    class WorldManager {
+      constructor(qualityManager) {
+        this.qualityManager = qualityManager;
+        this.currentIndex = 0;
+      }
+
+      setWorld(index) {
+        this.currentIndex = Math.max(0, Math.min(WORLDS_DATA.length - 1, index));
+      }
+
+      draw(ctx, width, height, elapsed, pointerNormX = 0, pointerNormY = 0) {
+        const world = WORLDS_DATA[this.currentIndex];
+        const px = pointerNormX * 18;
+        const py = pointerNormY * 10;
+
+        ctx.clearRect(0, 0, width, height);
+
+        // 1. FAR BACKGROUND
+        this.drawFarBackground(ctx, width, height, elapsed, px * 0.2, py * 0.2, world);
+
+        // 2. ENVIRONMENT BACKGROUND
+        this.drawEnvironmentBackground(ctx, width, height, elapsed, px * 0.5, py * 0.35, world);
+
+        // 3. LIVING WORLD BASE & FOCAL AREA
+        this.drawLivingWorldGround(ctx, width, height, elapsed, px * 0.8, py * 0.5, world);
+
+        return { groundY: height * 0.72 };
+      }
+
+      drawForegroundAndAtmosphere(ctx, width, height, elapsed, pointerNormX = 0, pointerNormY = 0) {
+        const world = WORLDS_DATA[this.currentIndex];
+        const px = pointerNormX * 26;
+        const py = pointerNormY * 14;
+
+        // 4. FOREGROUND
+        this.drawForeground(ctx, width, height, elapsed, px * 1.15, py * 0.7, world);
+
+        // 5. ATMOSPHERIC LAYER (FOG, AMBIENT TINT, VIGNETTE)
+        ctx.save();
+        ctx.fillStyle = world.fog;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = world.ambientTint;
+        ctx.fillRect(0, 0, width, height);
+
+        const vig = ctx.createRadialGradient(
+          width * 0.5,
+          height * 0.48,
+          Math.min(width, height) * 0.28,
+          width * 0.5,
+          height * 0.5,
+          Math.max(width, height) * 0.78
+        );
+        vig.addColorStop(0, "rgba(0,0,0,0)");
+        vig.addColorStop(1, world.vignette);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+
+      drawFarBackground(ctx, w, h, t, ox, oy, world) {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        const [c1, c2, c3, c4] = world.palette;
+        g.addColorStop(0, c1);
+        g.addColorStop(0.55, c2);
+        g.addColorStop(1, c4);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Focal celestial / sun / moon element
+        const sunX = w * 0.74 + ox;
+        const sunY = h * 0.22 + oy;
+        const glow = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, Math.min(w, h) * 0.22);
+        glow.addColorStop(0, c3);
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, Math.min(w, h) * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = c3;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, Math.max(18, Math.min(w, h) * 0.045), 0, Math.PI * 2);
+        ctx.fill();
+
+        if (world.id === "starlight-galaxy") {
+          // Planet bercincin & nebula
+          ctx.save();
+          ctx.translate(w * 0.24 + ox, h * 0.25 + oy);
+          ctx.fillStyle = "#9d6cff";
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(22, w * 0.04), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#7cf2ff";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, w * 0.075, w * 0.018, -0.28, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (world.id === "cloud-kingdom") {
+          // Pelangi lembut
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 224, 160, 0.35)";
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(w * 0.45 + ox, h * 0.65 + oy, Math.min(w, h) * 0.42, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+          ctx.restore();
+        } else if (world.id === "dream-universe") {
+          // Aurora ribbon
+          ctx.save();
+          ctx.strokeStyle = "rgba(130, 245, 232, 0.28)";
+          ctx.lineWidth = 16;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(0, h * 0.22 + Math.sin(t * 0.8) * 14);
+          ctx.bezierCurveTo(w * 0.35, h * 0.12 + oy, w * 0.68, h * 0.32 + oy, w, h * 0.18);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      drawEnvironmentBackground(ctx, w, h, t, ox, oy, world) {
+        const baseY = h * 0.62 + oy;
+        const sway = Math.sin(t * 1.4) * 3;
+
+        ctx.save();
+        if (world.id === "enchanted-forest") {
+          // Pepohonan latar belakang & rumah kayu kecil
+          for (let i = 0; i < 6; i++) {
+            const tx = w * (0.08 + i * 0.17) + ox;
+            ctx.fillStyle = "#2b4c36";
+            ctx.fillRect(tx - 7, baseY - 85, 14, 95);
+            ctx.fillStyle = "#36734c";
+            ctx.beginPath();
+            ctx.arc(tx + sway * 0.4, baseY - 95, 36 + (i % 2) * 8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Rumah kayu kecil
+          const hx = w * 0.24 + ox;
+          const hy = baseY - 22;
+          ctx.fillStyle = "#7c5133";
+          ctx.fillRect(hx, hy, 54, 34);
+          ctx.fillStyle = "#4d7c47";
+          ctx.beginPath();
+          ctx.moveTo(hx - 8, hy);
+          ctx.lineTo(hx + 27, hy - 24);
+          ctx.lineTo(hx + 62, hy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#ffe08a";
+          ctx.fillRect(hx + 20, hy + 10, 12, 12);
+        } else if (world.id === "ocean-kingdom") {
+          // Istana karang & lengkungan batu
+          const cx = w * 0.52 + ox;
+          const cy = baseY - 35;
+          ctx.fillStyle = "#d97b78";
+          ctx.fillRect(cx - 42, cy, 84, 52);
+          ctx.beginPath();
+          ctx.arc(cx, cy, 34, Math.PI, 0);
+          ctx.fill();
+          ctx.strokeStyle = "#8ce8e6";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(w * 0.24 + ox, baseY + 10, 44, Math.PI, 0);
+          ctx.stroke();
+        } else if (world.id === "candy-town") {
+          // Bangunan bertingkat & atap manis
+          const bx = w * 0.28 + ox;
+          const by = baseY - 48;
+          ctx.fillStyle = "#ffd9e8";
+          ctx.fillRect(bx, by, 58, 62);
+          ctx.fillStyle = "#c9b3e8";
+          ctx.beginPath();
+          ctx.arc(bx + 29, by, 29, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = "#fff3b0";
+          ctx.fillRect(bx + 12, by + 14, 12, 14);
+          ctx.fillRect(bx + 34, by + 14, 12, 14);
+        } else if (world.id === "starlight-galaxy") {
+          // Kubah observatorium di bukit asteroid
+          const ax = w * 0.68 + ox;
+          const ay = baseY - 12;
+          ctx.fillStyle = "#392c6b";
+          ctx.beginPath();
+          ctx.ellipse(ax, ay + 14, 68, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#7be4f5";
+          ctx.beginPath();
+          ctx.arc(ax, ay - 6, 26, Math.PI, 0);
+          ctx.fill();
+        } else if (world.id === "cloud-kingdom") {
+          // Pulau melayang & air terjun lembut
+          const ix = w * 0.5 + ox;
+          const iy = baseY - 24;
+          ctx.fillStyle = "#f7f3eb";
+          ctx.beginPath();
+          ctx.ellipse(ix, iy + 18, 86, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#b8d8f0";
+          ctx.beginPath();
+          ctx.moveTo(ix - 74, iy + 22);
+          ctx.lineTo(ix + 74, iy + 22);
+          ctx.lineTo(ix, iy + 56);
+          ctx.closePath();
+          ctx.fill();
+        } else if (world.id === "snow-village") {
+          // Rumah kayu beratap salju & pohon pinus
+          for (let i = 0; i < 4; i++) {
+            const px2 = w * (0.14 + i * 0.22) + ox;
+            ctx.fillStyle = "#2d5c52";
+            ctx.beginPath();
+            ctx.moveTo(px2, baseY - 68);
+            ctx.lineTo(px2 - 22, baseY - 12);
+            ctx.lineTo(px2 + 22, baseY - 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#f4f9fc";
+            ctx.beginPath();
+            ctx.moveTo(px2, baseY - 68);
+            ctx.lineTo(px2 - 14, baseY - 36);
+            ctx.lineTo(px2 + 14, baseY - 36);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (world.id === "blossom-garden") {
+          // Gazebo taman
+          const gx = w * 0.72 + ox;
+          const gy = baseY - 26;
+          ctx.fillStyle = "#fff5e8";
+          ctx.fillRect(gx - 28, gy, 56, 38);
+          ctx.fillStyle = "#f59cb8";
+          ctx.beginPath();
+          ctx.moveTo(gx - 38, gy);
+          ctx.lineTo(gx, gy - 26);
+          ctx.lineTo(gx + 38, gy);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Istana & menara Negeri Mimpi
+          const dx = w * 0.5 + ox;
+          const dy = baseY - 40;
+          ctx.fillStyle = "#eef3ff";
+          ctx.fillRect(dx - 36, dy, 72, 54);
+          ctx.fillStyle = "#9c7ae8";
+          ctx.beginPath();
+          ctx.moveTo(dx - 44, dy);
+          ctx.lineTo(dx, dy - 34);
+          ctx.lineTo(dx + 44, dy);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      drawLivingWorldGround(ctx, w, h, t, ox, oy, world) {
+        const topY = h * 0.65 + oy;
+        const g = ctx.createLinearGradient(0, topY, 0, h);
+        g.addColorStop(0, world.palette[1]);
+        g.addColorStop(1, world.palette[0]);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, topY);
+        ctx.quadraticCurveTo(w * 0.5, topY - 18 + Math.sin(t * 1.1) * 4, w, topY);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Jalan setapak / sungai / riak lembut
+        ctx.strokeStyle = "rgba(255, 245, 214, 0.25)";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(w * 0.12 + ox, h * 0.84);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.74, w * 0.88 + ox, h * 0.85);
+        ctx.stroke();
+      }
+
+      drawForeground(ctx, w, h, t, ox, oy, world) {
+        const sway = Math.sin(t * 2.1) * 4;
+        ctx.save();
+        ctx.fillStyle = world.palette[0];
+        // Dekorasi sudut bawah kiri & kanan tanpa menutupi karakter aktif
+        ctx.beginPath();
+        ctx.arc(w * 0.04 + ox, h - 6 + oy * 0.4, 38, Math.PI, 0);
+        ctx.arc(w * 0.96 + ox, h - 6 + oy * 0.4, 42, Math.PI, 0);
+        ctx.fill();
+
+        if (world.id === "blossom-garden" || world.id === "enchanted-forest") {
+          ctx.fillStyle = world.palette[2];
+          ctx.beginPath();
+          ctx.arc(w * 0.08 + ox + sway * 0.5, h - 18, 7, 0, Math.PI * 2);
+          ctx.arc(w * 0.92 + ox - sway * 0.5, h - 20, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // TRANSITIONMANAGER (3-5 DETIK + TOMBOL LEWATI)
+    // =========================================================================
+    class TransitionManager {
+      constructor(particleManager, audioManager) {
+        this.particleManager = particleManager;
+        this.audioManager = audioManager;
+        this.overlay = document.getElementById("transitionOverlay");
+        this.canvas = document.getElementById("transitionCanvas");
+        this.ctx = this.canvas.getContext("2d");
+        this.titleEl = document.getElementById("transitionTitle");
+        this.descEl = document.getElementById("transitionDesc");
+        this.skipBtn = document.getElementById("btnSkipTransition");
+
+        this.active = false;
+        this.raf = null;
+        this.onComplete = null;
+
+        this.skipBtn.addEventListener("click", () => {
+          this.finish();
+        });
+      }
+
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        this.canvas.width = Math.floor(w * dpr);
+        this.canvas.height = Math.floor(h * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      start(fromIndex, toIndex, onComplete) {
+        if (this.active) this.finish();
+        this.active = true;
+        this.onComplete = onComplete;
+        this.resize();
+
+        const fromWorld = WORLDS_DATA[fromIndex];
+        const toWorld = WORLDS_DATA[toIndex];
+        this.titleEl.textContent = `Menuju ${toWorld.name}`;
+        this.descEl.textContent = fromWorld.transitionToNext || `Berpindah ke ${toWorld.name}...`;
+        this.overlay.classList.add("active");
+        this.audioManager.playSfx("transition");
+
+        const duration = 3600; // Durasi 3.6 detik (dalam rentang 3-5 detik)
+        const startTime = performance.now();
+
+        const tick = (now) => {
+          if (!this.active) return;
+          const elapsed = now - startTime;
+          const p = Math.min(1, elapsed / duration);
+          this.renderFrame(p, fromWorld, toWorld, elapsed / 1000);
+
+          if (p < 1) {
+            this.raf = requestAnimationFrame(tick);
+          } else {
+            this.finish();
+          }
+        };
+        this.raf = requestAnimationFrame(tick);
+      }
+
+      renderFrame(p, fromWorld, toWorld, sec) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, w, h);
+
+        // Camera zoom + exposure + particle transform
+        const zoom = 1 + Math.sin(p * Math.PI) * 0.14;
+        const alpha = p < 0.2 ? p / 0.2 : p > 0.82 ? (1 - p) / 0.18 : 1;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, p < 0.5 ? fromWorld.palette[0] : toWorld.palette[0]);
+        g.addColorStop(1, p < 0.5 ? fromWorld.palette[1] : toWorld.palette[2]);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Partikel bertransformasi mengikuti pan/zoom
+        const count = 24;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + sec * 0.9;
+          const rad = (40 + ((i * 23) % 140)) * zoom;
+          const cx = w * 0.5 + Math.cos(angle) * rad * (1.2 - p * 0.4);
+          const cy = h * 0.5 + Math.sin(angle) * rad * 0.65;
+          ctx.fillStyle = p < 0.5 ? fromWorld.palette[2] : toWorld.palette[4];
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3 + (i % 3) * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      finish() {
+        if (!this.active) return;
+        this.active = false;
+        if (this.raf) {
+          cancelAnimationFrame(this.raf);
+          this.raf = null;
+        }
+        this.overlay.classList.remove("active");
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const cb = this.onComplete;
+        this.onComplete = null;
+        if (typeof cb === "function") cb();
+      }
+    }
+
+    // =========================================================================
+    // GAMEMANAGER (32 PERMAINAN INTERAKTIF + HADIAH KOLEKSI)
+    // =========================================================================
+    class GameManager {
+      constructor(saveManager, audioManager, particleManager, onReward) {
+        this.saveManager = saveManager;
+        this.audioManager = audioManager;
+        this.particleManager = particleManager;
+        this.onReward = onReward;
+        this.activeGame = null;
+        this.timerInterval = null;
+      }
+
+      clearTimers() {
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+      }
+
+      stopGame() {
+        this.clearTimers();
+        this.activeGame = null;
+      }
+
+      renderGameStage(container, worldIndex, gameDef, onExitToList) {
+        this.stopGame();
+        const world = WORLDS_DATA[worldIndex];
+        this.activeGame = { worldIndex, gameDef, score: 0, won: false };
+
+        container.innerHTML = `
+          <div class="game-stage-box">
+            <div class="game-hud-row">
+              <div>
+                <div class="card-name">${gameDef.name}</div>
+                <div class="card-meta">${gameDef.goal}</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn-icon" id="btnGameRestart">Ulangi</button>
+                <button type="button" class="btn-icon" id="btnGameExit">Keluar</button>
+              </div>
+            </div>
+            <div class="card-meta" style="color:#ffe39e;">Petunjuk: ${gameDef.hint}</div>
+            <div class="game-hud-row">
+              <span id="gameStatusText">Status: Siap dimulai</span>
+              <span id="gameScoreText">Progres: 0</span>
+            </div>
+            <div class="game-arena" id="gameArena">
+              <button type="button" class="btn-pill primary" id="btnGameStartNow">Mulai</button>
+            </div>
+            <div id="gameRewardBanner" style="display:none;padding:10px 12px;border-radius:12px;background:rgba(255,211,125,0.16);border:1px solid #ffd37d;font-size:0.84rem;color:#fff5dc;"></div>
+          </div>
+        `;
+
+        container.querySelector("#btnGameExit").addEventListener("click", () => {
+          this.stopGame();
+          onExitToList();
+        });
+
+        container.querySelector("#btnGameRestart").addEventListener("click", () => {
+          this.audioManager.playSfx("tap");
+          this.renderGameStage(container, worldIndex, gameDef, onExitToList);
+        });
+
+        container.querySelector("#btnGameStartNow").addEventListener("click", () => {
+          this.audioManager.playSfx("tap");
+          this.launchGameplay(container, world, gameDef);
+        });
+      }
+
+      updateHud(container, statusText, scoreText) {
+        const st = container.querySelector("#gameStatusText");
+        const sc = container.querySelector("#gameScoreText");
+        if (st) st.textContent = statusText;
+        if (sc) sc.textContent = scoreText;
+      }
+
+      completeWin(container, world, gameDef, rewardText) {
+        if (!this.activeGame || this.activeGame.won) return;
+        this.activeGame.won = true;
+        this.clearTimers();
+        this.audioManager.playSfx("win");
+
+        const rect = container.getBoundingClientRect();
+        this.particleManager.emitBurst(rect.left + rect.width * 0.5, rect.top + 80, world.palette[2], 16);
+
+        this.saveManager.data.completedGames[gameDef.id] = true;
+        const prevBest = this.saveManager.data.bestScores[gameDef.id] || 0;
+        this.saveManager.data.bestScores[gameDef.id] = Math.max(prevBest, this.activeGame.score + 100);
+
+        const rewardKey = `${world.id}-${gameDef.id}`;
+        this.saveManager.data.collections[rewardKey] = {
+          title: rewardText,
+          worldName: world.name,
+          gameName: gameDef.name
+        };
+
+        // Buka dunia berikutnya secara bertahap
+        if (world.index + 1 < WORLDS_DATA.length) {
+          this.saveManager.data.unlockedWorldIndex = Math.max(
+            this.saveManager.data.unlockedWorldIndex,
+            world.index + 1
+          );
+        }
+        this.saveManager.save();
+
+        const banner = container.querySelector("#gameRewardBanner");
+        if (banner) {
+          banner.style.display = "block";
+          banner.textContent = `Menang! Hadiah koleksi terbuka: ${rewardText} (${world.name}).`;
+        }
+        if (typeof this.onReward === "function") {
+          this.onReward(rewardText);
+        }
+      }
+
+      launchGameplay(container, world, gameDef) {
+        const arena = container.querySelector("#gameArena");
+        if (!arena) return;
+        arena.innerHTML = "";
+        this.updateHud(container, "Status: Sedang bermain", "Progres: 0");
+
+        if (gameDef.type === "memory") {
+          const symbols = ["A", "B", "C", "D", "E", "F"];
+          const deck = [...symbols, ...symbols].sort(() => Math.random() - 0.5);
+          let flipped = [];
+          let matchedCount = 0;
+          let lock = false;
+
+          const grid = document.createElement("div");
+          grid.className = "memory-grid";
+          deck.forEach((sym, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mem-card";
+            btn.textContent = "?";
+            btn.addEventListener("click", () => {
+              if (lock || btn.classList.contains("revealed") || btn.classList.contains("matched")) return;
+              this.audioManager.playSfx("tap");
+              btn.classList.add("revealed");
+              btn.textContent = `${world.name.slice(0, 1)}-${sym}`;
+              flipped.push({ idx, sym, btn });
+
+              if (flipped.length === 2) {
+                lock = true;
+                const [a, b] = flipped;
+                if (a.sym === b.sym) {
+                  a.btn.classList.add("matched");
+                  b.btn.classList.add("matched");
+                  matchedCount += 1;
+                  if (this.activeGame) this.activeGame.score += 20;
+                  this.updateHud(container, "Status: Pasangan cocok!", `Progres: ${matchedCount}/6`);
+                  flipped = [];
+                  lock = false;
+                  if (matchedCount === 6) {
+                    this.completeWin(container, world, gameDef, `Lencana ${gameDef.name}`);
+                  }
+                } else {
+                  setTimeout(() => {
+                    a.btn.classList.remove("revealed");
+                    b.btn.classList.remove("revealed");
+                    a.btn.textContent = "?";
+                    b.btn.textContent = "?";
+                    flipped = [];
+                    lock = false;
+                  }, 520);
+                }
+              }
+            });
+            grid.appendChild(btn);
+          });
+          arena.appendChild(grid);
+        } else if (gameDef.type === "puzzle") {
+          let tiles = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+          // Acak langkah valid agar selalu bisa diselesaikan
+          let emptyIdx = 8;
+          for (let s = 0; s < 36; s++) {
+            const r = Math.floor(emptyIdx / 3);
+            const c = emptyIdx % 3;
+            const neighbors = [];
+            if (r > 0) neighbors.push(emptyIdx - 3);
+            if (r < 2) neighbors.push(emptyIdx + 3);
+            if (c > 0) neighbors.push(emptyIdx - 1);
+            if (c < 2) neighbors.push(emptyIdx + 1);
+            const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+            [tiles[emptyIdx], tiles[pick]] = [tiles[pick], tiles[emptyIdx]];
+            emptyIdx = pick;
+          }
+
+          const grid = document.createElement("div");
+          grid.className = "puzzle-grid";
+          grid.style.gridTemplateColumns = "repeat(3, 1fr)";
+
+          const renderTiles = () => {
+            grid.innerHTML = "";
+            let correct = 0;
+            tiles.forEach((val, i) => {
+              if (val === i + 1) correct++;
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = val === 0 ? "puzzle-tile empty" : "puzzle-tile";
+              btn.textContent = val === 0 ? "" : String(val);
+              btn.addEventListener("click", () => {
+                if (val === 0) return;
+                const r1 = Math.floor(i / 3), c1 = i % 3;
+                const r2 = Math.floor(emptyIdx / 3), c2 = emptyIdx % 3;
+                if (Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1) {
+                  this.audioManager.playSfx("tap");
+                  [tiles[i], tiles[emptyIdx]] = [tiles[emptyIdx], tiles[i]];
+                  emptyIdx = i;
+                  if (this.activeGame) this.activeGame.score += 10;
+                  renderTiles();
+                }
+              });
+              grid.appendChild(btn);
+            });
+            this.updateHud(container, "Status: Susun 1-8", `Posisi tepat: ${correct}/8`);
+            if (correct === 8 && tiles[8] === 0) {
+              this.completeWin(container, world, gameDef, `Ilustrasi ${gameDef.name}`);
+            }
+          };
+          renderTiles();
+          arena.appendChild(grid);
+        } else if (gameDef.type === "catch" || gameDef.type === "hidden") {
+          const targetGoal = gameDef.type === "catch" ? 8 : 6;
+          let caught = 0;
+          let timeLeft = gameDef.type === "catch" ? 24 : 28;
+
+          const playBox = document.createElement("div");
+          playBox.style.cssText = "position:relative;width:100%;height:210px;border-radius:10px;overflow:hidden;";
+          arena.appendChild(playBox);
+
+          const spawnTarget = () => {
+            if (!this.activeGame || this.activeGame.won) return;
+            const item = document.createElement("button");
+            item.type = "button";
+            item.style.cssText = `
+              position:absolute;
+              left:${12 + Math.random() * 74}%;
+              top:${12 + Math.random() * 68}%;
+              padding:8px 12px;
+              border-radius:999px;
+              border:1px solid #ffe094;
+              background:${world.palette[1]};
+              color:#fff8e6;
+              font-weight:700;
+              font-size:0.78rem;
+              cursor:pointer;
+              box-shadow:0 6px 16px rgba(0,0,0,0.3);
+            `;
+            item.textContent = gameDef.type === "catch" ? "Kilau" : "Temukan";
+            item.addEventListener("click", () => {
+              if (!this.activeGame || this.activeGame.won) return;
+              this.audioManager.playSfx("reward");
+              caught += 1;
+              if (this.activeGame) this.activeGame.score += 15;
+              item.remove();
+              this.updateHud(container, `Waktu: ${timeLeft}d`, `Progres: ${caught}/${targetGoal}`);
+              if (caught >= targetGoal) {
+                this.completeWin(container, world, gameDef, `Kenangan ${gameDef.name}`);
+              } else if (gameDef.type === "catch") {
+                spawnTarget();
+              }
+            });
+            playBox.appendChild(item);
+            if (gameDef.type === "catch") {
+              setTimeout(() => {
+                if (item.isConnected) {
+                  item.remove();
+                  if (!this.activeGame?.won) spawnTarget();
+                }
+              }, 1450);
+            }
+          };
+
+          const initialCount = gameDef.type === "catch" ? 2 : targetGoal;
+          for (let k = 0; k < initialCount; k++) spawnTarget();
+
+          this.timerInterval = setInterval(() => {
+            timeLeft -= 1;
+            this.updateHud(container, `Waktu: ${timeLeft}d`, `Progres: ${caught}/${targetGoal}`);
+            if (timeLeft <= 0) {
+              this.clearTimers();
+              if (!this.activeGame?.won) {
+                this.updateHud(container, "Waktu habis — coba lagi ya!", `Progres: ${caught}/${targetGoal}`);
+              }
+            }
+          }, 1000);
+        } else if (gameDef.type === "builder") {
+          const choices = ["Bintang", "Bunga", "Cahaya", "Awan", "Permata"];
+          let selected = choices[0];
+          let placed = 0;
+
+          const palette = document.createElement("div");
+          palette.className = "builder-palette";
+          choices.forEach((ch, idx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = idx === 0 ? "btn-pill primary" : "btn-pill";
+            b.textContent = ch;
+            b.addEventListener("click", () => {
+              selected = ch;
+              palette.querySelectorAll("button").forEach((el, i) => {
+                el.className = i === idx ? "btn-pill primary" : "btn-pill";
+              });
+            });
+            palette.appendChild(b);
+          });
+
+          const canvasBox = document.createElement("div");
+          canvasBox.className = "builder-canvas";
+          canvasBox.style.background = `linear-gradient(135deg, ${world.palette[0]}, ${world.palette[1]})`;
+          canvasBox.addEventListener("click", (e) => {
+            if (placed >= 12) return;
+            const r = canvasBox.getBoundingClientRect();
+            const x = e.clientX - r.left;
+            const y = e.clientY - r.top;
+            const tag = document.createElement("div");
+            tag.className = "placed-item";
+            tag.style.left = `${x}px`;
+            tag.style.top = `${y}px`;
+            tag.textContent = selected;
+            canvasBox.appendChild(tag);
+            placed += 1;
+            if (this.activeGame) this.activeGame.score += 12;
+            this.audioManager.playSfx("tap");
+            this.updateHud(container, "Ketuk area untuk menambah", `Terpasang: ${placed}/5`);
+            if (placed >= 5 && !this.activeGame?.won) {
+              this.completeWin(container, world, gameDef, `Karya ${gameDef.name}`);
+            }
+          });
+
+          arena.appendChild(palette);
+          arena.appendChild(canvasBox);
+        } else if (gameDef.type === "quiz") {
+          let qIdx = 0;
+          let correctAns = 0;
+
+          const renderQ = () => {
+            arena.innerHTML = "";
+            const item = QUIZ_QUESTIONS[qIdx % QUIZ_QUESTIONS.length];
+            const box = document.createElement("div");
+            box.style.cssText = "display:flex;flex-direction:column;gap:10px;width:100%;max-width:400px;";
+
+            const qTitle = document.createElement("div");
+            qTitle.style.cssText = "font-weight:700;font-size:0.9rem;color:#fff6de;";
+            qTitle.textContent = `${qIdx + 1}/3. ${item.q}`;
+            box.appendChild(qTitle);
+
+            item.options.forEach((opt, oIdx) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "btn-pill";
+              btn.style.justifyContent = "flex-start";
+              btn.textContent = opt;
+              btn.addEventListener("click", () => {
+                if (oIdx === item.answer) {
+                  correctAns += 1;
+                  this.audioManager.playSfx("reward");
+                } else {
+                  this.audioManager.playSfx("tap");
+                }
+                qIdx += 1;
+                this.updateHud(container, "Pertanyaan perjalanan", `Benar: ${correctAns}/3`);
+                if (qIdx >= 3) {
+                  if (correctAns >= 2) {
+                    this.completeWin(container, world, gameDef, "Sertifikat Penjelajah Semesta");
+                  } else {
+                    qIdx = 0;
+                    correctAns = 0;
+                    this.updateHud(container, "Coba lagi yuk!", "Benar: 0/3");
+                    renderQ();
+                  }
+                } else {
+                  renderQ();
+                }
+              });
+              box.appendChild(btn);
+            });
+            arena.appendChild(box);
+          };
+          renderQ();
+        }
+      }
+    }
+
+    // =========================================================================
+    // COLLECTIONMANAGER & UIMANAGER
+    // =========================================================================
+    class CollectionManager {
+      constructor(saveManager) {
+        this.saveManager = saveManager;
+      }
+
+      getItems() {
+        return Object.values(this.saveManager.data.collections || {});
+      }
+    }
+
+    class UIManager {
+      constructor(app) {
+        this.app = app;
+        this.hudTop = document.getElementById("hudTop");
+        this.hudBottom = document.getElementById("hudBottom");
+        this.worldTitle = document.getElementById("hudWorldTitle");
+        this.worldSub = document.getElementById("hudWorldSub");
+        this.worldDot = document.getElementById("worldDot");
+
+        this.bubble = document.getElementById("charBubble");
+        this.bubbleName = document.getElementById("bubbleCharName");
+        this.bubbleRole = document.getElementById("bubbleCharRole");
+        this.bubbleDialog = document.getElementById("bubbleCharDialog");
+        this.btnCloseBubble = document.getElementById("btnCloseBubble");
+
+        this.modalBackdrop = document.getElementById("modalBackdrop");
+        this.modalTitle = document.getElementById("modalTitle");
+        this.modalBody = document.getElementById("modalBody");
+        this.btnCloseModal = document.getElementById("btnCloseModal");
+
+        this.toastEl = document.getElementById("toastBanner");
+        this.toastTimer = null;
+
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        this.btnCloseBubble.addEventListener("click", () => {
+          this.app.audioManager.playSfx("tap");
+          this.hideCharacterBubble();
+        });
+
+        this.btnCloseModal.addEventListener("click", () => {
+          this.app.audioManager.playSfx("tap");
+          this.closeModal();
+        });
+
+        this.modalBackdrop.addEventListener("click", (e) => {
+          if (e.target === this.modalBackdrop) {
+            this.closeModal();
+          }
+        });
+
+        document.getElementById("btnPrevWorld").addEventListener("click", () => {
+          const cur = this.app.worldManager.currentIndex;
+          if (cur > 0) {
+            this.app.goToWorld(cur - 1);
+          }
+        });
+
+        document.getElementById("btnNextWorld").addEventListener("click", () => {
+          const cur = this.app.worldManager.currentIndex;
+          if (cur < WORLDS_DATA.length - 1) {
+            this.app.goToWorld(cur + 1);
+          } else {
+            this.app.openEnding();
+          }
+        });
+
+        document.getElementById("btnAudioToggle").addEventListener("click", () => {
+          this.app.audioManager.togglePlay();
+        });
+
+        document.getElementById("btnMuteToggle").addEventListener("click", () => {
+          this.app.audioManager.toggleMute();
+        });
+
+        document.getElementById("btnOpenSettings").addEventListener("click", () => {
+          this.app.audioManager.playSfx("tap");
+          this.openSettingsModal();
+        });
+
+        document.getElementById("btnMenuWorlds").addEventListener("click", () => {
+          this.app.audioManager.playSfx("tap");
+          this.openWorldsModal();
+        });
+
+        document.getElementById("btnMenuGames").addEventListener("click", () => {
+          this.app.audioManager.playSfx("tap");
+          this.openGamesModal(this.app.worldManager.currentIndex);
+        });
+
+        document.getElementById("btnMenuCollection").addEventListener("click", () => {
+          this.app.audioManager.playSfx("tap");
+          this.openCollectionModal();
+        });
+
+        document.getElementById("btnMenuProgress").addEventListener("click", () => {
+          this.app.audioManager.playSfx("tap");
+          this.openProgressModal();
+        });
+      }
+
+      setHudVisible(visible) {
+        this.hudTop.classList.toggle("visible", visible);
+        this.hudBottom.classList.toggle("visible", visible);
+      }
+
+      syncWorldHud(worldIndex) {
+        const w = WORLDS_DATA[worldIndex];
+        this.worldTitle.textContent = w.name;
+        this.worldSub.textContent = `${w.enName} · ${worldIndex + 1}/8`;
+        this.worldDot.style.background = w.palette[2];
+        this.worldDot.style.boxShadow = `0 0 10px ${w.palette[2]}`;
+
+        document.getElementById("btnPrevWorld").disabled = worldIndex <= 0;
+        const nextBtn = document.getElementById("btnNextWorld");
+        nextBtn.querySelector("span").textContent = worldIndex === WORLDS_DATA.length - 1 ? "Selesai" : "Lanjut";
+      }
+
+      showCharacterBubble(char) {
+        this.bubbleName.textContent = char.name.toLowerCase();
+        this.bubbleRole.textContent = `· ${char.role}`;
+        const lineIdx = Math.floor(Math.random() * char.lines.length);
+        this.bubbleDialog.textContent = char.lines[lineIdx];
+        this.bubble.classList.add("active");
+        this.positionCharacterBubble(char);
+      }
+
+      positionCharacterBubble(char) {
+        if (!this.bubble.classList.contains("active") || !char) return;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const safeLeft = 140;
+        const safeRight = vw - 140;
+        const safeTop = 128;
+        const safeBottom = vh - 76;
+
+        const clampedX = Math.max(safeLeft, Math.min(safeRight, char.x));
+        const clampedY = Math.max(safeTop, Math.min(safeBottom, char.y - char.radius * 1.45));
+        this.bubble.style.left = `${clampedX}px`;
+        this.bubble.style.top = `${clampedY}px`;
+      }
+
+      hideCharacterBubble() {
+        this.bubble.classList.remove("active");
+        this.app.characterManager.clearSelection();
+      }
+
+      openModal(title, renderFn) {
+        this.hideCharacterBubble();
+        this.modalTitle.textContent = title;
+        this.modalBody.innerHTML = "";
+        renderFn(this.modalBody);
+        this.modalBackdrop.classList.add("open");
+      }
+
+      closeModal() {
+        this.app.gameManager.stopGame();
+        this.modalBackdrop.classList.remove("open");
+      }
+
+      openWorldsModal() {
+        this.openModal("Delapan Dunia Fantasi", (body) => {
+          const grid = document.createElement("div");
+          grid.className = "grid-cards";
+          const unlocked = this.app.saveManager.data.unlockedWorldIndex ?? 0;
+
+          WORLDS_DATA.forEach((w) => {
+            const isCurrent = w.index === this.app.worldManager.currentIndex;
+            const isUnlocked = w.index <= unlocked || Boolean(this.app.saveManager.data.storyCompleted);
+            const card = document.createElement("div");
+            card.className = isCurrent ? "world-card current" : "world-card";
+            card.innerHTML = `
+              <div>
+                <div class="card-swatch" style="background:linear-gradient(90deg,${w.palette.join(",")});margin-bottom:8px;"></div>
+                <div class="card-name">${w.index + 1}. ${w.name}</div>
+                <div class="card-meta">${w.enName} · 10 karakter · 4 permainan</div>
+              </div>
+              <button type="button" class="btn-pill ${isCurrent ? "primary" : ""}" ${isUnlocked ? "" : "disabled"}>
+                ${isCurrent ? "Sedang Dikunjungi" : isUnlocked ? "Masuk Dunia" : "Terkunci"}
+              </button>
+            `;
+            const btn = card.querySelector("button");
+            btn.addEventListener("click", () => {
+              if (!isUnlocked) return;
+              this.closeModal();
+              if (!isCurrent) {
+                this.app.goToWorld(w.index);
+              }
+            });
+            grid.appendChild(card);
+          });
+          body.appendChild(grid);
+        });
+      }
+
+      openGamesModal(worldIndex) {
+        const w = WORLDS_DATA[worldIndex];
+        this.openModal(`Permainan · ${w.name}`, (body) => {
+          const renderList = () => {
+            body.innerHTML = "";
+            const grid = document.createElement("div");
+            grid.className = "grid-cards";
+            w.games.forEach((g) => {
+              const done = Boolean(this.app.saveManager.data.completedGames[g.id]);
+              const card = document.createElement("div");
+              card.className = "game-card";
+              card.innerHTML = `
+                <div>
+                  <span class="tag-pill">${done ? "Selesai" : "Tersedia"}</span>
+                  <div class="card-name" style="margin-top:6px;">${g.name}</div>
+                  <div class="card-meta">${g.goal}</div>
+                </div>
+                <button type="button" class="btn-pill primary">Mainkan</button>
+              `;
+              card.querySelector("button").addEventListener("click", () => {
+                this.app.audioManager.playSfx("tap");
+                body.innerHTML = "";
+                this.app.gameManager.renderGameStage(body, worldIndex, g, renderList);
+              });
+              grid.appendChild(card);
+            });
+            body.appendChild(grid);
+          };
+          renderList();
+        });
+      }
+
+      openCollectionModal() {
+        this.openModal("Koleksi Perjalanan", (body) => {
+          const items = this.app.collectionManager.getItems();
+          if (items.length === 0) {
+            body.innerHTML = `<div class="card-meta">Belum ada hadiah koleksi terbuka. Selesaikan permainan di dunia mana pun untuk mendapatkan koleksi baru.</div>`;
+            return;
+          }
+          const grid = document.createElement("div");
+          grid.className = "grid-cards";
+          items.forEach((item) => {
+            const card = document.createElement("div");
+            card.className = "collect-card";
+            card.innerHTML = `
+              <span class="tag-pill">${item.worldName}</span>
+              <div class="card-name">${item.title}</div>
+              <div class="card-meta">Dari permainan: ${item.gameName}</div>
+            `;
+            grid.appendChild(card);
+          });
+          body.appendChild(grid);
+        });
+      }
+
+      openProgressModal() {
+        this.openModal("Progres Perjalanan", (body) => {
+          const totalGames = WORLDS_DATA.length * 4;
+          const doneCount = Object.values(this.app.saveManager.data.completedGames || {}).filter(Boolean).length;
+          const colCount = this.app.collectionManager.getItems().length;
+          const unlockedCount = Math.min(8, (this.app.saveManager.data.unlockedWorldIndex ?? 0) + 1);
+
+          body.innerHTML = `
+            <div class="setting-row">
+              <span>Dunia Terbuka</span>
+              <strong>${unlockedCount} / 8 Dunia</strong>
+            </div>
+            <div class="setting-row">
+              <span>Permainan Selesai</span>
+              <strong>${doneCount} / ${totalGames} Permainan</strong>
+            </div>
+            <div class="setting-row">
+              <span>Koleksi Terkumpul</span>
+              <strong>${colCount} Hadiah</strong>
+            </div>
+            <div class="setting-row">
+              <span>Penyimpanan Lokal</span>
+              <strong>${this.app.saveManager.available ? "Aktif" : "Mode Memori"}</strong>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" class="btn-pill" id="btnResetConfirm">Ulangi Perjalanan</button>
+            </div>
+            <div id="resetConfirmBox" style="display:none;padding:10px 12px;border-radius:12px;background:rgba(255,140,120,0.14);border:1px solid rgba(255,140,120,0.4);">
+              <div class="card-meta" style="margin-bottom:8px;">Yakin ingin mengulang perjalanan dari awal? Progres permainan dan koleksi akan direset.</div>
+              <button type="button" class="btn-pill primary" id="btnDoReset">Ya, Ulangi dari Awal</button>
+            </div>
+          `;
+
+          const confirmBtn = body.querySelector("#btnResetConfirm");
+          const confirmBox = body.querySelector("#resetConfirmBox");
+          const doResetBtn = body.querySelector("#btnDoReset");
+
+          confirmBtn.addEventListener("click", () => {
+            confirmBox.style.display = "block";
+          });
+
+          doResetBtn.addEventListener("click", () => {
+            this.app.saveManager.reset();
+            this.app.audioManager.syncControls();
+            this.closeModal();
+            this.app.goToWorld(0, true);
+            this.showToast("Perjalanan diulang dari Hutan Ajaib.");
+          });
+        });
+      }
+
+      openSettingsModal() {
+        this.openModal("Audio & Kualitas Visual", (body) => {
+          const vol = Math.round((this.app.saveManager.data.audio.volume ?? 0.7) * 100);
+          const q = this.app.qualityManager.level;
+          const playing = !this.app.audioManager.audioEl.paused;
+
+          body.innerHTML = `
+            <div class="setting-row">
+              <label for="rngVolume">Volume Musik & Efek</label>
+              <input type="range" id="rngVolume" min="0" max="100" value="${vol}" />
+            </div>
+            <div class="setting-row">
+              <label>Musik Latar (music.mp3)</label>
+              <button type="button" class="btn-pill" id="btnModalMusicToggle" ${this.app.audioManager.musicAvailable ? "" : "disabled"}>
+                ${this.app.audioManager.musicAvailable ? (playing ? "Jeda Musik" : "Putar Musik") : "music.mp3 Tidak Tersedia"}
+              </button>
+            </div>
+            <div class="setting-row">
+              <label>Kualitas Grafis</label>
+              <div class="seg-group" id="qualitySeg">
+                <button type="button" class="seg-btn ${q === "low" ? "active" : ""}" data-q="low">Low</button>
+                <button type="button" class="seg-btn ${q === "medium" ? "active" : ""}" data-q="medium">Medium</button>
+                <button type="button" class="seg-btn ${q === "high" ? "active" : ""}" data-q="high">High</button>
+              </div>
+            </div>
+          `;
+
+          body.querySelector("#rngVolume").addEventListener("input", (e) => {
+            this.app.audioManager.setVolume(Number(e.target.value) / 100);
+          });
+
+          const mBtn = body.querySelector("#btnModalMusicToggle");
+          if (mBtn) {
+            mBtn.addEventListener("click", () => {
+              this.app.audioManager.togglePlay();
+              mBtn.textContent = this.app.audioManager.audioEl.paused ? "Putar Musik" : "Jeda Musik";
+            });
+          }
+
+          body.querySelectorAll("#qualitySeg .seg-btn").forEach((b) => {
+            b.addEventListener("click", () => {
+              const chosen = b.getAttribute("data-q");
+              this.app.qualityManager.setLevel(chosen);
+              body.querySelectorAll("#qualitySeg .seg-btn").forEach((el) => el.classList.remove("active"));
+              b.classList.add("active");
+              this.app.resizeCanvases();
+              this.showToast(`Kualitas visual diatur ke ${chosen.toUpperCase()}.`);
+            });
+          });
+        });
+      }
+
+      showToast(msg) {
+        this.toastEl.textContent = msg;
+        this.toastEl.classList.add("show");
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+          this.toastEl.classList.remove("show");
+        }, 2400);
+      }
+    }
+
+    // =========================================================================
+    // APPMANAGER (KOORDINATOR UTAMA + LOOP RAF + VISIBILITY + RESIZE)
+    // =========================================================================
+    class AppManager {
+      constructor() {
+        this.saveManager = new SaveManager();
+        this.qualityManager = new QualityManager(this.saveManager);
+        this.audioManager = new AudioManager(this.saveManager);
+        this.particleManager = new ParticleManager(this.qualityManager);
+        this.worldManager = new WorldManager(this.qualityManager);
+        this.pathManager = new PathManager();
+        this.animator = new CharacterAnimator();
+        this.characterManager = new CharacterManager(this.pathManager, this.animator);
+        this.transitionManager = new TransitionManager(this.particleManager, this.audioManager);
+        this.collectionManager = new CollectionManager(this.saveManager);
+        this.gameManager = new GameManager(
+          this.saveManager,
+          this.audioManager,
+          this.particleManager,
+          (rewardName) => {
+            this.uiManager.showToast(`Koleksi baru: ${rewardName}`);
+          }
+        );
+        this.uiManager = new UIManager(this);
+
+        this.worldCanvas = document.getElementById("worldCanvas");
+        this.worldCtx = this.worldCanvas.getContext("2d");
+        this.fxCanvas = document.getElementById("fxCanvas");
+        this.fxCtx = this.fxCanvas.getContext("2d");
+
+        this.openingEl = document.getElementById("openingOverlay");
+        this.endingEl = document.getElementById("endingOverlay");
+        this.endingParadeEl = document.getElementById("endingParadeLabel");
+
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.pointerNormX = 0;
+        this.pointerNormY = 0;
+        this.lastTime = performance.now();
+        this.elapsed = 0;
+        this.pausedByVisibility = false;
+        this.endingTimer = null;
+        this.rafId = null;
+
+        this.init();
+      }
+
+      init() {
+        this.resizeCanvases();
+        this.characterManager.loadWorldCharacters(0, this.width, this.height);
+        this.uiManager.syncWorldHud(0);
+        this.audioManager.syncControls();
+        this.bindAppEvents();
+        this.startLoop();
+      }
+
+      bindAppEvents() {
+        window.addEventListener("resize", () => this.resizeCanvases());
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => this.resizeCanvases());
+          ro.observe(document.getElementById("app"));
+        }
+
+        document.addEventListener("visibilitychange", () => {
+          this.pausedByVisibility = document.hidden;
+          if (!document.hidden) {
+            this.lastTime = performance.now();
+          }
+        });
+
+        window.addEventListener("pointermove", (e) => {
+          this.pointerNormX = (e.clientX / Math.max(1, this.width) - 0.5) * 2;
+          this.pointerNormY = (e.clientY / Math.max(1, this.height) - 0.5) * 2;
+        }, { passive: true });
+
+        this.worldCanvas.addEventListener("pointerdown", (e) => {
+          if (this.transitionManager.active || !this.openingEl.classList.contains("hidden")) return;
+          const rect = this.worldCanvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+
+          const hit = this.characterManager.hitTest(x, y);
+          if (hit) {
+            this.characterManager.selectCharacter(hit);
+            this.uiManager.showCharacterBubble(hit);
+            this.audioManager.playSfx("character");
+            this.particleManager.emitBurst(hit.x, hit.y - hit.radius * 0.6, WORLDS_DATA[this.worldManager.currentIndex].palette[2], 8);
+          } else {
+            this.uiManager.hideCharacterBubble();
+          }
+        });
+
+        document.getElementById("btnStartJourney").addEventListener("click", () => {
+          this.audioManager.playSfx("tap");
+          this.audioManager.playMusic(true);
+          this.dismissOpening();
+        });
+
+        document.getElementById("btnSkipOpening").addEventListener("click", () => {
+          this.audioManager.playSfx("tap");
+          this.audioManager.playMusic(true);
+          this.dismissOpening();
+        });
+
+        document.getElementById("btnExploreAgain").addEventListener("click", () => {
+          this.audioManager.playSfx("tap");
+          this.closeEnding();
+          this.goToWorld(0, false);
+        });
+
+        document.getElementById("btnEndingCollection").addEventListener("click", () => {
+          this.audioManager.playSfx("tap");
+          this.closeEnding();
+          this.uiManager.openCollectionModal();
+        });
+      }
+
+      dismissOpening() {
+        this.openingEl.classList.add("hidden");
+        this.uiManager.setHudVisible(true);
+      }
+
+      goToWorld(targetIndex, instant = false) {
+        const clamped = Math.max(0, Math.min(WORLDS_DATA.length - 1, targetIndex));
+        const prevIndex = this.worldManager.currentIndex;
+        this.uiManager.hideCharacterBubble();
+        this.particleManager.reset();
+
+        const applyWorld = () => {
+          this.worldManager.setWorld(clamped);
+          this.characterManager.loadWorldCharacters(clamped, this.width, this.height);
+          this.uiManager.syncWorldHud(clamped);
+
+          const visited = new Set(this.saveManager.data.visitedWorlds || [0]);
+          visited.add(clamped);
+          this.saveManager.data.visitedWorlds = Array.from(visited);
+          this.saveManager.data.unlockedWorldIndex = Math.max(
+            this.saveManager.data.unlockedWorldIndex || 0,
+            clamped
+          );
+          this.saveManager.save();
+        };
+
+        if (instant || prevIndex === clamped || this.qualityManager.reducedMotion) {
+          applyWorld();
+          return;
+        }
+
+        this.transitionManager.start(prevIndex, clamped, applyWorld);
+      }
+
+      openEnding() {
+        this.uiManager.hideCharacterBubble();
+        this.saveManager.data.storyCompleted = true;
+        this.saveManager.save();
+        this.audioManager.fadeTo(0.18, 1200);
+        this.endingEl.classList.add("active");
+
+        const paradeList = WORLDS_DATA.map((w) => `${w.characters[0].name.toLowerCase()} · ${w.name.toLowerCase()}`);
+        let idx = 0;
+        this.endingParadeEl.textContent = paradeList[0];
+        if (this.endingTimer) clearInterval(this.endingTimer);
+        this.endingTimer = setInterval(() => {
+          idx = (idx + 1) % paradeList.length;
+          this.endingParadeEl.textContent = paradeList[idx];
+        }, 1600);
+      }
+
+      closeEnding() {
+        if (this.endingTimer) {
+          clearInterval(this.endingTimer);
+          this.endingTimer = null;
+        }
+        this.endingEl.classList.remove("active");
+        const targetVol = this.saveManager.data.audio.volume ?? 0.7;
+        this.audioManager.fadeTo(targetVol, 800);
+      }
+
+      resizeCanvases() {
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, this.qualityManager.getDprCap());
+
+        [this.worldCanvas, this.fxCanvas].forEach((cvs) => {
+          cvs.width = Math.floor(this.width * dpr);
+          cvs.height = Math.floor(this.height * dpr);
+          const ctx = cvs.getContext("2d");
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+
+        this.transitionManager.resize();
+        this.characterManager.resize(this.width, this.height, this.worldManager.currentIndex);
+        if (this.characterManager.activeChar) {
+          this.uiManager.positionCharacterBubble(this.characterManager.activeChar);
+        }
+      }
+
+      startLoop() {
+        const frame = (now) => {
+          const rawDt = (now - this.lastTime) / 1000;
+          this.lastTime = now;
+          const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+          if (!this.pausedByVisibility) {
+            if (!this.qualityManager.reducedMotion) {
+              this.elapsed += dt;
+            }
+            this.characterManager.update(dt, this.elapsed, this.width, this.height);
+            this.particleManager.update(dt, this.width, this.height, this.worldManager.currentIndex);
+
+            this.worldManager.draw(this.worldCtx, this.width, this.height, this.elapsed, this.pointerNormX, this.pointerNormY);
+            this.characterManager.draw(this.worldCtx, this.elapsed);
+            this.worldManager.drawForegroundAndAtmosphere(this.worldCtx, this.width, this.height, this.elapsed, this.pointerNormX, this.pointerNormY);
+            this.particleManager.draw(this.fxCtx);
+
+            if (this.characterManager.activeChar) {
+              this.uiManager.positionCharacterBubble(this.characterManager.activeChar);
+            }
+          }
+
+          this.rafId = requestAnimationFrame(frame);
+        };
+        this.rafId = requestAnimationFrame(frame);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      window.AdelsLittleUniverse = new AppManager();
+    });
+  </script>
+</body>
+</html>
